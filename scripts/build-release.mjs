@@ -14,6 +14,8 @@ function run(command, args, options = {}) {
   return result;
 }
 
+const requirementsFile = join(root, 'docs', 'releases', tag + '.md');
+if (!existsSync(requirementsFile)) throw Error('Release requirements file is missing: ' + requirementsFile);
 const status = run('git', ['status', '--porcelain']).stdout.trim();
 if (status) throw Error('Commit all release changes before building.\n' + status);
 const exactTag = run('git', ['describe', '--tags', '--exact-match', 'HEAD']).stdout.trim();

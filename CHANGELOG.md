@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.1.1 — 2026-12-27
+
+### Added
+
+- English and Simplified Chinese READMEs with top-level language switching and matching structure.
+- Locale-specific light and dark SVG banners selected by GitHub `prefers-color-scheme`.
+- Apple Human Interface Guidelines based design guide and global Codex `apple-design` skill.
+- Editable Figma desktop and mobile page designs with local variables, shared text styles, reusable components, and rendered preview.
+- Per-release requirements checklists under `docs/releases/`; the release builder now requires the matching checklist.
+
+### Changed
+
+- Reordered the README around purpose, requirements, one-command installation, roles, workflow, safety, and then technical details.
+- Added a valid short-line PowerShell form for narrow terminals while keeping one-line installation primary.
+- Reworked repository About text as a bilingual summary and updated maintenance records.
+- Expanded install, client, configuration, and design documentation for the new presentation.
+
+### Fixed
+
+- Fixed the SVG status-pill overflow that clipped `LOCAL · STDIO · MIT` at the right edge.
+- Verified light/dark banner contrast from 5.15:1 to 16.52:1 and checked all four variants visually.
+- Verified the published one-line installer on the maintainer machine, including a real Harness arithmetic call and a real file delegation.
+
+### Verification
+
+- 42 local tests.
+- Linux/Windows and Node.js 22/24 CI matrix.
+- Windows PowerShell 5.1 and PowerShell 7 isolated installation.
+- Bad SHA-256 zero-write rejection.
+- Official installed runtime: offline handshake, live self-check, and `LICENSE` file delegation.
+
 ## 2.1.0 — 2026-12-27
 
 ### Added

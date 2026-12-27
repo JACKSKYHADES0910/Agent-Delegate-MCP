@@ -12,6 +12,7 @@
 - Harness 路径收进 profile 的 `dshCmd`，新注册不再使用 Harness 专用位置参数。
 - 隔离测试路径 `CODEX_HOME` 与 `AGENT_DELEGATE_CONFIG`。
 - MIT 许可证、公开仓库、GitHub Actions 与 Release。
+- 2.1.1：中英双语 README/About、Apple HIG 设计规范、中英明暗四套横幅、Figma 桌面/手机页面稿，以及每次发布必须填写的需求验收清单。
 
 ## 近期候选
 

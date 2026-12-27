@@ -1,6 +1,6 @@
 {
   "name": "agent-delegate-mcp",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Local stdio MCP server for delegating scoped tasks and staged development workflows to DeepSeek Harness or OpenAI-compatible profiles.",
   "license": "MIT",
   "repository": {
@@ -38,6 +38,7 @@
   "files": [
     "server.mjs",
     "setup.mjs",
+    "README.zh-CN.md",
     "install.ps1",
     "lib/*.mjs",
     "lib/worker.yml",

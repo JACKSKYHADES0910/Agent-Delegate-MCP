@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Agent Delegate MCP 架构" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#080f1d"/><stop offset="0.58" stop-color="#10203a"/><stop offset="1" stop-color="#0d2a44"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#58d7bd"/><stop offset="1" stop-color="#83a8ff"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#020617" flood-opacity="0.34"/></filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#c4d8ff" stroke-opacity="0.05"/></pattern>
+  </defs>
+  <rect width="1200" height="320" rx="28" fill="url(#bg)"/><rect width="1200" height="320" rx="28" fill="url(#grid)"/>
+  <circle cx="1080" cy="20" r="170" fill="#58d7bd" fill-opacity="0.08"/><circle cx="1140" cy="310" r="130" fill="#83a8ff" fill-opacity="0.1"/>
+  <rect x="64" y="40" width="6" height="56" rx="3" fill="url(#accent)"/>
+  <text x="88" y="73" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="38" font-weight="700">Agent Delegate MCP</text>
+  <text x="88" y="102" fill="#c2d2e9" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="17">主 Agent 决策验收 · Worker 专注产出 · 本地 MCP 约束边界</text>
+  <rect x="972" y="42" width="164" height="32" rx="16" fill="#58d7bd" fill-opacity="0.12" stroke="#58d7bd" stroke-opacity="0.55"/><circle cx="996" cy="58" r="5" fill="#58d7bd"/>
+  <text x="1012" y="63" fill="#bdf5eb" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="600">本地 · STDIO · MIT</text>
+  <g filter="url(#shadow)"><rect x="64" y="140" width="320" height="124" rx="18" fill="#12233d" stroke="#2b496f"/><rect x="440" y="140" width="320" height="124" rx="18" fill="#122b44" stroke="#2e6472"/><rect x="816" y="140" width="320" height="124" rx="18" fill="#172a49" stroke="#42598f"/></g>
+  <text x="92" y="170" fill="#58d7bd" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" letter-spacing="1.4">主 AGENT</text>
+  <text x="92" y="200" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="650">主 Agent</text>
+  <text x="92" y="226" fill="#b9c9df" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="15">Codex · Claude · Gemini</text>
+  <text x="92" y="248" fill="#8fa8c7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="14">需求 · 评审 · 验证 · 落地</text>
+  <text x="468" y="170" fill="#6fe7d1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" letter-spacing="1.4">MCP CORE</text>
+  <text x="468" y="200" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="650">MCP Core</text>
+  <text x="468" y="226" fill="#b9c9df" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="15">权限 · 路由 · 工作流</text>
+  <text x="468" y="248" fill="#8fa8c7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="14">本地 · stdio · MIT</text>
+  <text x="844" y="170" fill="#a8bdff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="12" font-weight="700" letter-spacing="1.4">WORKER</text>
+  <text x="844" y="200" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="22" font-weight="650">Worker</text>
+  <text x="844" y="226" fill="#b9c9df" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="15">DeepSeek · Any API</text>
+  <text x="844" y="248" fill="#8fa8c7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="14">反串讲 · 文档 · 补丁</text>
+  <g fill="none" stroke="url(#accent)" stroke-width="3" stroke-linecap="round"><path d="M388 202H422"/><path d="M764 202H798"/></g>
+  <g fill="#8fe9d7"><path d="M422 202l-10-6v12z"/><path d="M798 202l-10-6v12z"/></g>
+  <text x="64" y="298" fill="#8fa7c7" font-family="Consolas, 'SF Mono', monospace" font-size="14">agent_workflow_start  →  agent_workflow_step  →  status  →  verify</text>
+</svg>
