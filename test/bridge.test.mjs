@@ -53,6 +53,9 @@ function useConfig(t, home, projects = [], profile = {
 test('only explicit UTF-8 files under a trusted project enter the prompt', t => {
   const { home, project, base } = fixture(t);
   writeFileSync(join(project, 'other.md'), 'Never send this');
+  const alias = join(home, '项目别名');
+  symlinkSync(project, alias, 'junction');
+  assert.match(prepare({ ...base, project: alias }, home).prompt, /唯一测试标记/);
   const { prompt, count, bytes } = prepare(base, home);
   assert.equal(count, 1);
   assert.equal(bytes, Buffer.byteLength(prompt));
