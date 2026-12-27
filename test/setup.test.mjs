@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -165,6 +165,7 @@ test('auto install creates an API profile in one command and never overwrites it
   const generated = join(home, 'generated.json');
   const project = join(home, '项目目录');
   mkdirSync(project);
+  const canonicalProject = realpathSync.native(project);
   const previous = process.env.AGENT_DELEGATE_CONFIG;
   process.env.AGENT_DELEGATE_CONFIG = generated;
   t.after(() => {
@@ -179,8 +180,8 @@ test('auto install creates an API profile in one command and never overwrites it
   assert.equal(parsed.defaultProfile, 'api');
   assert.equal(parsed.profiles.api.baseUrl, 'https://api.deepseek.com');
   assert.equal(parsed.profiles.api.apiKeyEnv, 'MOCK_MCP_KEY');
-  assert.deepEqual(parsed.profiles.api.projects, [project]);
-  assert.equal(parsed.profiles.api.defaultProject, project);
+  assert.deepEqual(parsed.profiles.api.projects, [canonicalProject]);
+  assert.equal(parsed.profiles.api.defaultProject, canonicalProject);
   assert(!first.includes('fake-install-test'));
   const toml = readFileSync(config, 'utf8');
   assert.match(toml, /args = \[".*agent-delegate.*server\.mjs"\]/);
