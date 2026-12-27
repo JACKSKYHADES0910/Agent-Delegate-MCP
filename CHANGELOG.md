@@ -30,7 +30,9 @@
 - `npm pack --dry-run` included 44 entries, both READMEs, the release record, and all four final diagrams.
 - `install.ps1` parsed with zero errors in Windows PowerShell 5.1 and PowerShell 7.7.
 - Formal Codex `config.toml`, `AGENTS.md`, and profile configuration hashes remained unchanged.
-- CI and published Release verification are recorded on the v2.1.3 Release page.
+- GitHub Actions passed on Ubuntu/Windows and Node.js 22/24; the Release ZIP reran all 49 tests successfully.
+- The published one-line installer passed an isolated Windows PowerShell 5.1 install, then upgraded the formal runtime from v2.1.2 to v2.1.3 without changing the existing profile, Codex config, or managed rules.
+- Formal runtime offline handshake and seven-tool discovery passed on v2.1.3.
 
 ## 2.1.2 — 2026-12-27
 
