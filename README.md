@@ -1,51 +1,51 @@
 <p align="center">
-  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
+  <a href="README.en.md">English</a> · <strong>简体中文</strong>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner.en.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner.en.light.svg">
-    <img src="docs/assets/banner.en.light.svg" alt="Agent Delegate MCP: the main agent delegates to an MCP core that routes bounded work to a worker." width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner.zh-CN.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner.zh-CN.light.svg">
+    <img src="docs/assets/banner.zh-CN.light.svg" alt="Agent Delegate MCP：主 Agent 通过 MCP Core 把受边界约束的工作交给 Worker。" width="100%">
   </picture>
 </p>
 
 <h1 align="center">Agent Delegate MCP</h1>
 
-<p align="center"><strong>Let Codex, Claude Code, or Gemini delegate bounded work to replaceable workers while the main agent keeps decisions, file edits, tests, and acceptance.</strong></p>
+<p align="center"><strong>把边界明确、容易消耗主上下文的工作交给可替换 Worker，节省主 Agent Token，让有限的订阅额度更耐用，同时把决策、文件修改、测试与验收留在主 Agent 手里。</strong></p>
 
-<p align="center">A local, stdio MCP hub with named subscriptions, explicit file scope, and a visible nine-stage development workflow.</p>
+<p align="center">一个本地 stdio MCP 协作枢纽，提供命名 Worker、明确文件范围与可见的九阶段开发流程。</p>
 
 <p align="center">
-  <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml"><img src="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main&style=for-the-badge" alt="Tests"></a>
-  <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest"><img src="https://img.shields.io/github/v/release/JACKSKYHADES0910/Agent-Delegate-MCP?style=for-the-badge&logo=github&logoColor=white&label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c7c68?style=for-the-badge" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22 or newer">
+  <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml"><img src="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main&style=for-the-badge" alt="测试"></a>
+  <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest"><img src="https://img.shields.io/github/v/release/JACKSKYHADES0910/Agent-Delegate-MCP?style=for-the-badge&logo=github&logoColor=white&label=release" alt="最新版本"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c7c68?style=for-the-badge" alt="MIT 许可证"></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="需要 Node.js 22 或更高版本">
 </p>
 
 <p align="center">
-  <a href="#one-command-install">Install</a> ·
-  <a href="#understand-it-in-30-seconds">Understand</a> ·
-  <a href="#a-workflow-that-stays-visible">Workflow</a> ·
-  <a href="#safety-boundaries">Safety</a> ·
-  <a href="#technical-details">Technical details</a> ·
-  <a href="docs/clients.md">Clients</a>
+  <a href="#一行安装">安装</a> ·
+  <a href="#30-秒理解">快速理解</a> ·
+  <a href="#工作流始终可见">开发流程</a> ·
+  <a href="#安全边界">安全边界</a> ·
+  <a href="#技术细节">技术细节</a> ·
+  <a href="docs/clients.md">客户端</a>
 </p>
 
-## One-command install
+## 一行安装
 
-**Requirements**
+**安装前准备**
 
-- Node.js **22 or newer**.
-- A signed-in **DeepSeek Harness Desktop** profile, **or** the environment variable `DEEPSEEK_API_KEY`.
-- Run the command inside the project directory you want the worker to read.
+- 安装 **Node.js 22 或更高版本**。
+- 已登录的 **DeepSeek Harness Desktop**，**或者**设置环境变量 `DEEPSEEK_API_KEY`。
+- 在希望 Worker 读取的项目目录中运行命令。
 
 ```powershell
 irm https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest/download/install.ps1 | iex
 ```
 
 <details>
-<summary>Narrow-screen version of the same PowerShell command</summary>
+<summary>窄屏终端可用：同一条 PowerShell 命令的短行写法</summary>
 
 ```powershell
 $u = (
@@ -57,111 +57,140 @@ $u = (
 irm $u | iex
 ```
 
-Both forms run the same installer. The primary one-line form remains the shortest command.
+两种写法执行同一个安装器。主入口仍是一条命令。
 </details>
 
-The installer is visible and bounded:
+安装器的每一步都能看见：
 
-1. Downloads the source ZIP and `SHA256SUMS.txt` for the selected Release.
-2. Verifies SHA-256 before extracting into a temporary directory.
-3. Detects Harness and API availability and creates `desktop`, `api`, or `multi` configuration.
-4. Installs and registers Codex, then performs an offline MCP handshake.
-5. Rolls back files created by this run on failure and cleans its temporary directory.
+1. 下载当前 Release 的源码 ZIP 和 `SHA256SUMS.txt`。
+2. 解压前校验 SHA-256。
+3. 检测 Harness 与 API，自动生成 `desktop`、`api` 或 `multi` 配置。
+4. 安装并注册 Codex，再执行离线 MCP 握手。
+5. 任一步失败时回滚本次新建文件，成功后清理临时目录。
 
-It does not make a paid model call during installation. Existing configuration is not overwritten. Restart Codex, Claude Code, or Gemini after installation.
+安装过程不会调用收费模型，已有配置不会被覆盖。安装后重启 Codex、Claude Code 或 Gemini。
 
-## Understand it in 30 seconds
+## 小目录
 
-| Role | What it does | What it never does |
+- [30 秒理解](#30-秒理解)
+- [委派与验收闭环](#委派与验收闭环)
+- [为什么使用它](#为什么使用它)
+- [工作流始终可见](#工作流始终可见)
+- [时间线数据流](#时间线数据流)
+- [一分钟开始使用](#一分钟开始使用)
+- [安全边界](#安全边界)
+- [技术细节](#技术细节)
+
+## 30 秒理解
+
+| 角色 | 做什么 | 不会做什么 |
 | --- | --- | --- |
-| **Main Agent** — Codex, Claude Code, Gemini, or another MCP client | Plans the work, reads results, reviews code, edits files, runs tests, and accepts delivery | Does not hand over uncontrolled repository access |
-| **MCP Core** | Routes named subscriptions, enforces project scope, snapshots inputs, and exposes workflow state | Does not edit the project or execute model-suggested commands |
-| **Worker** — DeepSeek Harness or a compatible API | Evaluates only the assigned stage and returns bounded text or a candidate diff | Has no file, shell, network, browser, or re-delegation tools |
+| **主 Agent** — Codex、Claude Code、Gemini 或其他 MCP 客户端 | 规划任务、读取结果、审查代码、修改文件、运行测试并决定是否验收 | 不会把整库控制权交给 Worker |
+| **MCP Core** | 按订阅路由、约束项目范围、固化输入快照并公开工作流状态 | 不会改项目，也不会执行模型建议的命令 |
+| **Worker** — DeepSeek Harness 或兼容 API | 只处理指定阶段，返回受范围约束的文字或候选补丁 | 没有文件、Shell、网络、浏览器或再次委派工具 |
 
-Read the same idea in three parts: **the main agent owns the outcome**, **MCP Core protects the boundary**, and **the worker performs one visible job**.
+一句话记住三个部分：**主 Agent 对结果负责，MCP Core 守住边界，Worker 只完成当前可见的一步任务。**
 
-## Why people use it
+## 委派与验收闭环
 
-- **Keep the main agent in control.** Planning, edits, tests, and final choices stay with the agent that owns the project context.
-- **Replace any side without a rewrite.** Move between Codex, Claude Code, Gemini, and other MCP clients. Switch Harness or compatible API models by profile.
-- **Avoid hidden task drift.** The workflow exposes stage, owner, allowed verdicts, attempts, return paths, artifact digests, and review gates.
-- **Send less and know why.** Only explicitly selected UTF-8 files enter a run, bounded by each profile's project allowance and a 768 KiB input limit.
+<p align="center">
+  <img src="docs/assets/delegation-flow.zh-CN.svg" alt="简单委派与验收闭环：主 Agent 把工作交给 Worker，主 Agent 验收，在三次上限内给出具体反馈，或由主 Agent 接管。" width="78%">
+</p>
 
-## A workflow that stays visible
+这张图对应当前的简单委派工具。`agent_delegate` 把边界明确且允许外发的工作交给锁定的 Worker；主 Agent 独立验收结果。若具体验收项不通过且仍有次数，`agent_revise` 会在同一 `taskId`、同一订阅和同一输入快照下送回具体反馈；整个任务最多尝试三次，其中首次委派一次、最多返工两次。验收通过后由主 Agent 整合交付；达到次数上限、答复没有变化，或主 Agent 判断没有实质进展时，由主 Agent 自行接管完成。
 
-The optional development workflow groups nine stages into five reviewable gates:
+这是简单委派闭环。完整开发过程使用下面的九阶段工作流，服务不会隐式启动该流程。主 Agent 仍可在任何阶段直接处理专用插件和实际操作。
 
-| Gate | Who is involved | Required outcome |
+## 为什么使用它
+
+- **主 Agent 继续掌握控制权。** 规划、写文件、测试和最终选择都留在拥有项目上下文的 Agent 手里。
+- **两边都能替换，不必重写。** 主客户端可以在 Codex、Claude Code、Gemini 和其他 MCP 客户端之间切换；Worker 可以通过订阅切换 Harness 或兼容 API 模型。
+- **任务不会悄悄跑偏。** 阶段、执行者、允许的判定、尝试次数、回退路径、产物摘要和评审门都以状态返回。
+- **只发送明确内容。** 只有显式选择的 UTF-8 文件进入任务，并同时受当前订阅项目范围和 768 KiB 输入上限约束。
+
+## 工作流始终可见
+
+可选的开发流程把九个阶段归并为五个可评审的关卡：
+
+| 关卡 | 参与方 | 必须产出 |
 | --- | --- | --- |
-| **Brief & align** | Main agent + worker | Requirement brief → reverse brief → aligned acceptance criteria |
-| **Design & review** | Main agent + worker | A short design document, reviewed before coding begins |
-| **Code & review** | Main agent + worker | A candidate unified diff, independently reviewed before it is applied |
-| **Verify** | Main agent | Actual commands, test results, evidence, and remaining risks |
-| **Integrate** | Main agent | Cross-module and regression confirmation |
+| **需求与对齐** | 主 Agent + Worker | 需求串讲 → 反串讲 → 对齐后的验收条件 |
+| **设计与评审** | 主 Agent + Worker | 简短说明文档，评审通过后才进入 Coding |
+| **Coding 与 Review** | 主 Agent + Worker | 候选 unified diff，由主 Agent 独立审查后再应用 |
+| **自验证** | 主 Agent | 实际命令、测试结果、证据与剩余风险 |
+| **联调** | 主 Agent | 跨模块与回归确认 |
 
-Rules that keep the workflow understandable:
+保持流程清晰的规则：
 
-- Failed reviews return only to declared upstream stages.
-- Each worker stage may run at most **3 times**; a failure consumes an attempt and rework does not reset it.
-- Each run allows at most **24 transitions**.
-- Worker stages reject client-side verdicts and artifacts.
-- The route, model, task, and file snapshot are locked when a run starts.
-- Workflow state lives in memory, expires after **24 hours**, and resets on restart.
-- QA handoff and DTS are intentionally outside this version.
+- 评审失败只能回到声明允许的上游阶段。
+- 每个 Worker 阶段最多执行 **3 次**；失败也消耗次数，回退不会重置。
+- 每次 run 最多进行 **24 次转换**。
+- Worker 阶段拒绝客户端提交判定或证据。
+- run 启动时锁定订阅、模型、任务与文件快照。
+- 工作流状态保存在当前进程内存中，**24 小时**后过期，重启后清零。
+- 上库转测与 DTS 暂时不在本版范围内。
 
-The complete state table, data structures, context diagram, sequence diagram, and data-flow diagram are in the [low-level design](docs/lld.md).
+完整转换表、数据结构、上下文图、顺序图和数据流图见 [低层设计 LLD](docs/lld.md)。
 
-## Start in one minute
+## 时间线数据流
 
-1. Run the installer from your project directory.
-2. Restart your MCP client and start a new session.
-3. Ask your main agent to delegate one bounded task and verify the result.
+<p align="center">
+  <img src="docs/assets/dataflow-timeline.zh-CN.svg" alt="虚线时间线数据流：需求与 MCP 边界检查、Worker 执行、主 Agent 验收，以及交付、返工或接管。" width="100%">
+</p>
 
-Example:
+虚线表示随时间推进的交接，以及跨越每条边界的数据和控制信息。返工时只带回具体反馈，继续使用同一 `taskId`、同一订阅与同一输入快照，不会静默切换模型或服务商。[低层设计](docs/lld.md) 同时保留可搜索的 Mermaid 数据流文本。
 
-> Use `agent_delegate` on `LICENSE`, ask the worker to identify the license, and show the tool result before accepting it.
+## 一分钟开始使用
 
-For staged development, ask the main agent to begin with `agent_workflow_start` and follow the stage returned by each `agent_workflow_step`.
+1. 在项目目录中运行安装命令。
+2. 重启 MCP 客户端并新建会话。
+3. 让主 Agent 委派一个边界明确的任务，并自行验收结果。
 
-## Safety boundaries
+示例：
 
-- Workers have **no tools**, cannot edit files, cannot run commands, and cannot delegate again.
-- API keys stay in environment variables. Configuration stores variable names only.
-- Each subscription owns a separate project allowlist. Switching profiles never expands another profile's scope.
-- Hidden paths, symlinks, junctions, hard links, device names, non-UTF-8 data, common credential patterns, and oversized inputs are refused.
-- Chat Completions allows HTTPS or loopback HTTP only and rejects redirects, tool calls, incomplete replies, and oversized responses.
-- The service listens on **no network port**. It runs locally over stdio.
-- Credential patterns are a safety screen, not a promise to detect every secret or private fact. Confirm that every input is allowed to reach the selected provider.
+> 用 `agent_delegate` 读取 `LICENSE`，让 Worker 判断许可证类型；请先展示工具结果和你自己的验收依据，再决定是否接受。
+
+需要开发流程时，让主 Agent 从 `agent_workflow_start` 开始，并严格按每次 `agent_workflow_step` 返回的阶段继续。
+
+## 安全边界
+
+- Worker **没有工具**，不能修改文件、执行命令或再次委派。
+- API 密钥只保存在环境变量中，配置文件只记录变量名。
+- 每个订阅拥有独立的项目白名单，切换订阅不会继承另一订阅的目录权限。
+- 隐藏路径、符号链接、目录联接、硬链接、设备名、非 UTF-8、常见凭据格式和超限输入都会被拒绝。
+- Chat Completions 只允许 HTTPS 或本机回环 HTTP，并拒绝重定向、工具调用、不完整答复和超大响应。
+- 服务**不监听网络端口**，只通过本地 stdio 通信。
+- 凭据规则只是降低误发风险，不能发现所有秘密、隐私或保密内容。发送前仍需确认材料有权交给所选服务商。
 
 ---
 
-## Technical details
+## 技术细节
 
-This section covers implementation and configuration. You do not need it to understand or install the project.
+这一部分说明实现与配置。理解用途和安装项目不需要先阅读这里。
 
-| Layer | Current implementation |
+| 层次 | 当前实现 |
 | --- | --- |
-| **Runtime** | Node.js 22+, ESM, zero runtime dependencies |
-| **Protocol** | Local stdio MCP; seven tools; no HTTP listener |
-| **Providers** | DeepSeek Harness Desktop adapter and OpenAI-compatible Chat Completions adapter |
-| **Routing** | Named profiles, one default profile, explicit per-run selection, no silent fallback |
-| **Workflow** | Nine stages, three attempts per worker stage, 24 transitions, 24-hour in-memory runs |
-| **Installation** | GitHub Release ZIP, SHA-256 verification, PowerShell 5.1/7 installer, offline MCP handshake |
-| **Distribution** | MIT license, public GitHub repository, GitHub Actions on Linux/Windows and Node.js 22/24 |
+| **运行时** | Node.js 22+、ESM、零运行时依赖 |
+| **协议** | 本地 stdio MCP、七个工具、无 HTTP 监听端口 |
+| **模型后端** | DeepSeek Harness Desktop 适配器与 OpenAI 兼容 Chat Completions 适配器 |
+| **路由** | 命名订阅、单一默认订阅、按任务显式选择、失败不静默切换 |
+| **工作流** | 九阶段、Worker 每阶段最多三次、最多 24 次转换、24 小时内存状态 |
+| **安装** | GitHub Release ZIP、SHA-256 校验、PowerShell 5.1/7 安装器、离线 MCP 握手 |
+| **分发** | MIT 许可证、公开 GitHub 仓库、Linux/Windows 与 Node.js 22/24 CI |
 
-### MCP tools
+### MCP 工具
 
-| Tool | Purpose |
+| 工具 | 用途 |
 | --- | --- |
-| `agent_status` | Check profiles and readiness; `live=true` runs one small billable arithmetic check. |
-| `agent_delegate` | One-shot delegation with `report`, `draft`, or `patch` output. |
-| `agent_revise` | Revise the same task with a fixed subscription and input snapshot. |
-| `agent_workflow_start` | Start the nine-stage development workflow and lock route + inputs. |
-| `agent_workflow_step` | Submit a main-agent verdict or execute the current worker stage. |
-| `agent_workflow_status` | Inspect stages, attempts, artifacts, and transitions. |
-| `agent_workflow_cancel` | Cancel an idle run; in-flight work uses MCP cancellation notifications. |
+| `agent_status` | 查看订阅与就绪状态；`live=true` 执行一次小额计费算术自检。 |
+| `agent_delegate` | 单次委派，输出 `report`、`draft` 或 `patch`。 |
+| `agent_revise` | 固定订阅和输入快照，对同一任务返工。 |
+| `agent_workflow_start` | 启动九阶段开发流程，锁定路由与输入。 |
+| `agent_workflow_step` | 提交主阶段判定，或执行当前 Worker 阶段。 |
+| `agent_workflow_status` | 查看阶段、尝试次数、产物和转换历史。 |
+| `agent_workflow_cancel` | 取消空闲 run；在途任务使用 MCP 取消通知。 |
 
-### Minimal profile shape
+### 最小订阅结构
 
 ```json
 {
@@ -185,31 +214,38 @@ This section covers implementation and configuration. You do not need it to unde
 }
 ```
 
-Full fields, presets, and error handling: [Configuration](docs/configuration.md).<br>
-Client registration for Codex, Claude Code, Gemini CLI, and generic stdio clients: [Clients](docs/clients.md).
+完整字段、预设与错误处理见 [配置说明](docs/configuration.md)。<br>
+Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端接入](docs/clients.md)。
 
-### Project documentation
+### 项目文档
 
-- [Low-level design and diagrams](docs/lld.md)
-- [Architecture and extension contract](docs/architecture.md)
-- [Configuration and installation](docs/configuration.md)
-- [Client setup](docs/clients.md)
-- [Roadmap and compatibility](docs/roadmap.md)
-- [Design guidelines](docs/design-guidelines.md)
-- [v2.1.1 requirements and release checklist](docs/releases/v2.1.1.md)
-- [2.1 audit and verification](docs/audit-v2.1.md)
-- [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
+- [低层设计与三张图](docs/lld.md)
+- [架构与扩展接口](docs/architecture.md)
+- [安装与订阅配置](docs/configuration.md)
+- [客户端接入](docs/clients.md)
+- [路线图与兼容策略](docs/roadmap.md)
+- [设计规范](docs/design-guidelines.md)
+- [v2.1.2 需求与发布验收清单](docs/releases/v2.1.2.md)
+- [2.1 审核与验证记录](docs/audit-v2.1.md)
+- [安全说明](SECURITY.md) · [变更日志](CHANGELOG.md)
 
-### Current limits
+### 当前边界
 
-- Profile selection is explicit. Automatic priority or quota fallback is not enabled.
-- Workflow runs are process-local and expire after 24 hours.
-- A run currently locks one worker profile.
-- The Harness adapter targets Windows DeepSeek Harness Desktop.
-- Chat Completions uses non-streaming `/chat/completions` and `max_tokens`.
-- QA handoff, DTS, streaming output, and persistent queues remain on the roadmap.
-- The package is distributed through GitHub Releases and is not published to npm.
+- 订阅选择保持显式，不自动按优先级或额度切换。
+- 工作流状态只保存在当前进程，24 小时后过期。
+- 一个 run 暂时锁定一个 Worker 订阅。
+- Harness 适配器面向 Windows DeepSeek Harness Desktop。
+- Chat Completions 使用非流式 `/chat/completions` 与 `max_tokens`。
+- 上库转测、DTS、流式输出和持久队列仍在路线图中。
+- 本版通过 GitHub Release 分发，没有发布到 npm。
+- Token 与额度的节省程度取决于任务大小和复核工作量，本项目不承诺固定节省比例。
 
-## License
+## 维护规则
+
+- 每次更新 README 必须同时修改 `README.md`（默认中文）与 `README.en.md`（英文）；只更新一侧视为未完成。
+- 涉及页面、布局、图表、图标或视觉设计的更新，必须参考 **Figma、Canvas（canvas-design）、Canva 与 Apple Human Interface Guidelines（Apple Design）**；工具不可用时须如实记录阻碍，不能声称已经使用。
+- README 双语检查会验证语言切换、命令块一致性、设计规则引用与本地素材链接。
+
+## 许可证
 
 [MIT](LICENSE)

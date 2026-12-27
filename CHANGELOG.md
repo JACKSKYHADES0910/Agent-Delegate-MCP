@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.1.2 — 2026-12-27
+
+### Added
+
+- Default Simplified Chinese GitHub README at `README.md`, with a matching standalone English page at `README.en.md` and reciprocal language switches.
+- Locale-specific delegation/review diagrams that match the current one-shot `agent_delegate` / `agent_revise` flow, including three total attempts (one initial delegation and up to two revisions), concrete-feedback retry, main-agent takeover, and the explicit `agent_workflow_start` boundary.
+- Chinese and English timeline data-flow diagrams whose dashed lines show chronological data and control handoffs, including same-`taskId` retry and no silent subscription fallback.
+- README parity automation that checks language switches, heading structure, executable code blocks, anchors, local assets, diagram accessibility, release metadata, and required design references.
+- A compact contents list below the primary installation command and explicit README maintenance rules for bilingual and visual-design review.
+
+### Changed
+
+- Reworked the main README and repository About message around the core purpose: saving main-agent tokens and making limited subscription quotas go further.
+- Replaced the package allowlist entry for `README.zh-CN.md` with explicit `README.md` and `README.en.md` entries.
+- Updated the design guide, roadmap, and release index for the Chinese-default documentation model and the reviewed diagrams.
+
+### Deferred or blocked
+
+- Figma Starter MCP quota was already exhausted when the v2.1.2 diagrams were prepared; the existing Figma desktop/mobile source was retained and no new Figma edit is claimed.
+- Canva returned `This app connection requires reauthentication`; no Canva asset is claimed or embedded.
+- Local Apple HIG and Canvas composition checks plus direct SVG rendering were used for the delivered diagrams.
+
+### Verification
+
+- 49 local tests passed, including seven README parity/release checks.
+- `node setup.mjs check` completed the offline seven-tool MCP handshake.
+- `npm pack --dry-run` included both READMEs and the new release record.
+- `install.ps1` parsed with zero errors in Windows PowerShell 5.1 and PowerShell 7.7.
+- Formal Codex `config.toml` and `AGENTS.md` SHA-256 values remained unchanged after isolated tests.
+- All four final diagrams were rendered and inspected at 1200×1280 and 1500×820.
+- CI and published Release verification are recorded on the v2.1.2 Release page.
+
 ## 2.1.1 — 2026-12-27
 
 ### Added

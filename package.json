@@ -1,7 +1,7 @@
 {
   "name": "agent-delegate-mcp",
-  "version": "2.1.1",
-  "description": "Local stdio MCP server for delegating scoped tasks and staged development workflows to DeepSeek Harness or OpenAI-compatible profiles.",
+  "version": "2.1.2",
+  "description": "Local stdio MCP hub that saves main-agent tokens by delegating bounded work and staged development workflows to replaceable workers.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -20,6 +20,7 @@
     "codex",
     "claude-code",
     "gemini-cli",
+    "token-efficiency",
     "workflow"
   ],
   "private": true,
@@ -38,7 +39,8 @@
   "files": [
     "server.mjs",
     "setup.mjs",
-    "README.zh-CN.md",
+    "README.md",
+    "README.en.md",
     "install.ps1",
     "lib/*.mjs",
     "lib/worker.yml",

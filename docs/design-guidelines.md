@@ -24,7 +24,7 @@ The [GitHub apple-design topic](https://github.com/topics/apple-design) was used
 | **Agency** | Main-agent control, direct commands, and visible workflow gates remain explicit. |
 | **Responsibility** | Permissions, data destination, limits, rollback, and safety boundaries are visible before use. |
 | **Familiarity** | Similar actions use the same labels, colors, spacing, and command structure. |
-| **Flexibility** | README and banners provide English and Chinese variants, plus light and dark themes. |
+| **Flexibility** | `README.md` is the default Simplified Chinese page, `README.en.md` is the matching English page, and banners provide light and dark themes. |
 | **Simplicity** | Product meaning comes before implementation detail. Large configuration tables stay in linked docs. |
 | **Craft** | Rendered assets are inspected at desktop and phone widths. Clipping, wrapping, alignment, and contrast are fixed before delivery. |
 | **Delight** | Color and illustration support understanding. They do not carry essential information by themselves. |
@@ -47,11 +47,13 @@ The README follows this order:
 3. One-sentence product promise
 4. Status badges and compact navigation
 5. Requirements and one-command installation
-6. Three-role explanation
-7. Visible workflow and first run
-8. Safety boundaries
-9. Separator
-10. Technical stack, tool list, profile shape, and deep links
+6. Compact table of contents after installation
+7. Three-role explanation
+8. Delegation/review loop and its current-version limits
+9. Visible nine-stage workflow and dashed timeline data flow
+10. First run and safety boundaries
+11. Separator
+12. Technical stack, tool list, profile shape, and deep links
 
 ## Layout and typography
 
@@ -78,6 +80,14 @@ The README follows this order:
 - The **2026-12-27 audit found and fixed a real overflow defect**: the top-right status pill was narrower than `LOCAL · STDIO · MIT`. The pill is now wider, with the indicator and label realigned.
 - All four final banner variants were rendered at 1200×320 and visually inspected after the fix.
 
+## Diagram implementation
+
+- `README.md` defaults to Simplified Chinese. `README.en.md` is the equivalent English page; both language switches point to the default Chinese page and the English page correctly.
+- Delegation and review diagrams ship as [Chinese](assets/delegation-flow.zh-CN.svg) and [English](assets/delegation-flow.en.svg) pairs. They describe the current one-shot `agent_delegate` / `agent_revise` loop, including the three-attempt total limit, concrete-feedback retry with the same task snapshot, and main-agent takeover. The footer points staged development to the explicit `agent_workflow_start` entry.
+- Timeline data-flow diagrams ship as [Chinese](assets/dataflow-timeline.zh-CN.svg) and [English](assets/dataflow-timeline.en.svg) pairs. Dashed lines mean chronological handoff and control flow; the retry line returns to the worker while preserving the same `taskId`, route, subscription, and snapshot.
+- The flow diagrams were checked against the current tool behavior and rendered at 1200×1280. The timeline diagrams were rendered at 1500×820. All four were inspected for clipping, overlap, margins, bilingual parity, and readable contrast.
+- Apple HIG and the local `canvas-design` containment review were applied directly. The existing [Figma design](https://www.figma.com/design/Yu0MSKIdkoVLfuGt3ErxAH) remains the v2.1.1 editable desktop/mobile page source. The v2.1.2 README and diagram changes could not be synced into Figma because the Starter MCP hit its account tool-call limit on 2026-12-27. Canva returned `This app connection requires reauthentication`; neither tool is claimed as an active source for the new diagrams.
+
 ## Figma design source
 
 A composed Figma redesign was created with:
@@ -103,3 +113,5 @@ Before merging a visual or documentation update:
 - Meaningful images have alt text and are not the sole source of critical instructions.
 - Desktop and mobile layouts are rendered and inspected, not judged from source alone.
 - Per-release requirements and evidence are recorded under `docs/releases/`.
+- Every README change updates both `README.md` and `README.en.md`, and the automatic parity test must pass.
+- Every visual change cites Figma, Canvas, Canva, and Apple HIG in review notes. Unavailable tools and the resulting fallback are recorded in the matching release file.
