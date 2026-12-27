@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.1.3 — 2026-12-27
+
+### Changed
+
+- Rebuilt the Simplified Chinese and English workflow diagrams at 1600×1360 with full-width layouts, uniform size families, consistent type scale, and a concise title-only header.
+- Applied semantic colors across the workflow: blue for main-agent work, cyan for Worker/retry, amber for routing and retained-fix decisions, red for the attempt limit or no progress, and green for acceptance/delivery.
+- Rebuilt the Chinese and English timeline data-flow diagrams at 1600×880 with five equal cards, one consistent typography scale, a compact legend, and less empty space.
+- Updated README image widths, alt text, and bilingual prose so the flow, color, dashed-rail, solid-handoff, and retry semantics are readable without relying on color alone.
+
+### Fixed
+
+- Removed the workflow subtitle and footer copy so the image reads as one workflow diagram.
+- Made the `agent_revise` step a full-size card and reduced its loop to one dashed return path, eliminating the overlapping solid/dashed line bug.
+- Added a clear next step from the red stop branch to main-agent takeover and then delivery.
+- Removed timeline arrow collisions by separating the time rail, forward data arrows, and retry loop into non-overlapping paths.
+
+### Deferred or blocked
+
+- New Figma edits remain blocked by the Figma Starter MCP call limit; the v2.1.1 Figma page source is retained.
+- Canva still requires reauthentication, so no Canva artifact is claimed.
+- Apple Human Interface Guidelines and the local `canvas-design` containment review were applied directly.
+
+### Verification
+
+- 49 local tests passed, including the expanded README/SVG semantics checks.
+- All four final SVGs rendered deterministically at 1600×1360 or 1600×880 and were inspected for clipping, overlap, type hierarchy, and arrow crossings.
+- `node setup.mjs check` completed the offline seven-tool MCP handshake.
+- `npm pack --dry-run` included 44 entries, both READMEs, the release record, and all four final diagrams.
+- `install.ps1` parsed with zero errors in Windows PowerShell 5.1 and PowerShell 7.7.
+- Formal Codex `config.toml`, `AGENTS.md`, and profile configuration hashes remained unchanged.
+- CI and published Release verification are recorded on the v2.1.3 Release page.
+
 ## 2.1.2 — 2026-12-27
 
 ### Added

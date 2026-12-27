@@ -1,6 +1,6 @@
 {
   "name": "agent-delegate-mcp",
-  "version": "2.1.2",
+  "version": "2.1.3",
   "description": "Local stdio MCP hub that saves main-agent tokens by delegating bounded work and staged development workflows to replaceable workers.",
   "license": "MIT",
   "repository": {

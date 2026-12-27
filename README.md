@@ -94,12 +94,14 @@ irm $u | iex
 ## 委派与验收闭环
 
 <p align="center">
-  <img src="docs/assets/delegation-flow.zh-CN.svg" alt="简单委派与验收闭环：主 Agent 把工作交给 Worker，主 Agent 验收，在三次上限内给出具体反馈，或由主 Agent 接管。" width="78%">
+  <img src="docs/assets/delegation-flow.zh-CN.svg" alt="当前工作流程图：主 Agent 分配任务，Worker 执行并由主 Agent 验收；未通过时返工，达到三次上限或无进展时由主 Agent 接管。" width="100%">
 </p>
 
 这张图对应当前的简单委派工具。`agent_delegate` 把边界明确且允许外发的工作交给锁定的 Worker；主 Agent 独立验收结果。若具体验收项不通过且仍有次数，`agent_revise` 会在同一 `taskId`、同一订阅和同一输入快照下送回具体反馈；整个任务最多尝试三次，其中首次委派一次、最多返工两次。验收通过后由主 Agent 整合交付；达到次数上限、答复没有变化，或主 Agent 判断没有实质进展时，由主 Agent 自行接管完成。
 
 这是简单委派闭环。完整开发过程使用下面的九阶段工作流，服务不会隐式启动该流程。主 Agent 仍可在任何阶段直接处理专用插件和实际操作。
+
+图中颜色只作辅助：蓝色表示主 Agent，青色表示 Worker 与返工，金色表示任务分配或待修正，红色表示达到上限或无进展，绿色表示验收通过与交付。实线表示正常推进，唯一的青色虚线表示最多两次的 `agent_revise` 返工回路。
 
 ## 为什么使用它
 
@@ -138,7 +140,7 @@ irm $u | iex
   <img src="docs/assets/dataflow-timeline.zh-CN.svg" alt="虚线时间线数据流：需求与 MCP 边界检查、Worker 执行、主 Agent 验收，以及交付、返工或接管。" width="100%">
 </p>
 
-虚线表示随时间推进的交接，以及跨越每条边界的数据和控制信息。返工时只带回具体反馈，继续使用同一 `taskId`、同一订阅与同一输入快照，不会静默切换模型或服务商。[低层设计](docs/lld.md) 同时保留可搜索的 Mermaid 数据流文本。
+顶部虚线表示时间推进，实线箭头表示阶段间的数据交接，青色虚线表示返工回路。返工时只带回具体反馈，继续使用同一 `taskId`、同一订阅与同一输入快照，不会静默切换模型或服务商。[低层设计](docs/lld.md) 同时保留可搜索的 Mermaid 数据流文本。
 
 ## 一分钟开始使用
 
@@ -225,7 +227,7 @@ Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端�
 - [客户端接入](docs/clients.md)
 - [路线图与兼容策略](docs/roadmap.md)
 - [设计规范](docs/design-guidelines.md)
-- [v2.1.2 需求与发布验收清单](docs/releases/v2.1.2.md)
+- [v2.1.3 需求与发布验收清单](docs/releases/v2.1.3.md)
 - [2.1 审核与验证记录](docs/audit-v2.1.md)
 - [安全说明](SECURITY.md) · [变更日志](CHANGELOG.md)
 

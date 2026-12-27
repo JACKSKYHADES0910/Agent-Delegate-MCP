@@ -1,74 +1,125 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="820" viewBox="0 0 1500 820" role="img" aria-label="委派任务的时间线数据流">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="880" viewBox="0 0 1600 880" role="img" aria-label="时间线数据流">
+  <title>时间线数据流</title>
+  <desc>一次委派任务从输入、边界检查、Worker 执行、主 Agent 验收到交付或返工的时间线数据流。</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#08111f"/><stop offset="0.58" stop-color="#0f2036"/><stop offset="1" stop-color="#0c293e"/></linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="7" stdDeviation="10" flood-color="#020617" flood-opacity="0.3"/></filter>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#72d9c5"/></marker>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#c4d8ff" stroke-opacity="0.045"/></pattern>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071321"/><stop offset="0.58" stop-color="#0c2034"/><stop offset="1" stop-color="#0a2638"/></linearGradient>
+    <radialGradient id="glowA" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5ed7c0" stop-opacity="0.13"/><stop offset="1" stop-color="#5ed7c0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#73a4e8" stop-opacity="0.13"/><stop offset="1" stop-color="#73a4e8" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-15%" y="-20%" width="130%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#020817" flood-opacity="0.32"/></filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#c6d9f5" stroke-opacity="0.045"/></pattern>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9eb9d7"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fc1f2"/></marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6fe2d2"/></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1d27a"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ff8b98"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6ee2bc"/></marker>
   </defs>
-  <rect width="1500" height="820" rx="34" fill="url(#bg)"/><rect width="1500" height="820" rx="34" fill="url(#grid)"/>
-  <circle cx="1390" cy="80" r="190" fill="#5ed7c0" fill-opacity="0.065"/><circle cx="90" cy="760" r="190" fill="#8caaff" fill-opacity="0.07"/>
+  <rect width="1600" height="880" rx="34" fill="url(#bg)"/>
+  <rect width="1600" height="880" rx="34" fill="url(#grid)"/>
+  <circle cx="1480" cy="62" r="250" fill="url(#glowA)"/>
+  <circle cx="92" cy="810" r="260" fill="url(#glowB)"/>
+  <rect x="18" y="18" width="1564" height="844" rx="26" fill="none" stroke="#8fb4d8" stroke-opacity="0.12"/>
 
-  <text x="750" y="48" text-anchor="middle" fill="#5ed7c0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="13" font-weight="700" letter-spacing="1.6">数据流 · 时间轴</text>
-  <text x="750" y="86" text-anchor="middle" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="34" font-weight="700">一次任务中的数据流</text>
-  <text x="750" y="116" text-anchor="middle" fill="#a9bdd9" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Microsoft YaHei', sans-serif" font-size="16">虚线表示随时间推进的数据交接，主 Agent 的验收门决定下一步。</text>
+  <text x="800" y="58" text-anchor="middle" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="36" font-weight="700">时间线数据流</text>
 
-  <g fill="none" stroke="#72d9c5" stroke-width="2.2" stroke-dasharray="9 7" stroke-linecap="round" marker-end="url(#arrow)">
-    <path d="M200 164H445"/><path d="M485 164H730"/><path d="M770 164H1015"/><path d="M1055 164H1300"/>
-  </g>
-  <g>
-    <circle cx="180" cy="164" r="22" fill="#10352f" stroke="#3a9e8e"/><circle cx="465" cy="164" r="22" fill="#10352f" stroke="#3a9e8e"/><circle cx="750" cy="164" r="22" fill="#10352f" stroke="#3a9e8e"/><circle cx="1035" cy="164" r="22" fill="#10352f" stroke="#3a9e8e"/><circle cx="1320" cy="164" r="22" fill="#10352f" stroke="#3a9e8e"/>
-  </g>
-  <g fill="#9ef0e1" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="13" font-weight="700" text-anchor="middle">
-    <text x="180" y="169">T0</text><text x="465" y="169">T1</text><text x="750" y="169">T2</text><text x="1035" y="169">T3</text><text x="1320" y="169">T4</text>
-  </g>
-  <g fill="#9fb8d8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="12" text-anchor="middle">
-    <text x="323" y="205">文件</text><text x="608" y="205">提示词</text><text x="893" y="205">结果</text><text x="1178" y="205">判定</text>
-  </g>
-  <g fill="none" stroke="#91a9c8" stroke-width="1.8" stroke-dasharray="6 6" opacity="0.75">
-    <path d="M180 186V230"/><path d="M465 186V230"/><path d="M750 186V230"/><path d="M1035 186V230"/><path d="M1320 186V230"/>
-  </g>
+  <circle cx="192" cy="132" r="30" fill="#173454" stroke="#5785b7" stroke-width="2"/>
+  <circle cx="496" cy="132" r="30" fill="#173454" stroke="#5785b7" stroke-width="2"/>
+  <circle cx="800" cy="132" r="30" fill="#103c46" stroke="#38aaa2" stroke-width="2"/>
+  <circle cx="1104" cy="132" r="30" fill="#173454" stroke="#5785b7" stroke-width="2"/>
+  <circle cx="1408" cy="132" r="30" fill="#173454" stroke="#5785b7" stroke-width="2"/>
+  <text x="192" y="139" text-anchor="middle" fill="#f7fbff" font-family="ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace" font-size="18" font-weight="700">T0</text>
+  <text x="496" y="139" text-anchor="middle" fill="#f7fbff" font-family="ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace" font-size="18" font-weight="700">T1</text>
+  <text x="800" y="139" text-anchor="middle" fill="#f7fbff" font-family="ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace" font-size="18" font-weight="700">T2</text>
+  <text x="1104" y="139" text-anchor="middle" fill="#f7fbff" font-family="ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace" font-size="18" font-weight="700">T3</text>
+  <text x="1408" y="139" text-anchor="middle" fill="#f7fbff" font-family="ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace" font-size="18" font-weight="700">T4</text>
+  <path d="M192 164V222" fill="none" stroke="#6fe2d2" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 7"/>
+  <path d="M496 164V222" fill="none" stroke="#6fe2d2" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 7"/>
+  <path d="M800 164V222" fill="none" stroke="#6fe2d2" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 7"/>
+  <path d="M1104 164V222" fill="none" stroke="#6fe2d2" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 7"/>
+  <path d="M1408 164V222" fill="none" stroke="#6fe2d2" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 7"/>
+  <path d="M226 132H462" fill="none" stroke="cyan" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
+  <path d="M530 132H766" fill="none" stroke="cyan" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
+  <path d="M834 132H1070" fill="none" stroke="cyan" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
+  <path d="M1138 132H1374" fill="none" stroke="cyan" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
 
-  <g filter="url(#shadow)">
-    <rect x="60" y="230" width="240" height="300" rx="24" fill="#142a43" stroke="#315473"/>
-    <rect x="345" y="230" width="240" height="300" rx="24" fill="#142a43" stroke="#315473"/>
-    <rect x="630" y="230" width="240" height="300" rx="24" fill="#102d3f" stroke="#2f7f7b"/>
-    <rect x="915" y="230" width="240" height="300" rx="24" fill="#2b240f" stroke="#c89d3e"/>
-    <rect x="1200" y="230" width="240" height="300" rx="24" fill="#172d4d" stroke="#5474b0"/>
-  </g>
+  <rect x="56" y="230" width="272" height="360" rx="24" fill="#173454" stroke="#5785b7" stroke-width="2" filter="url(#shadow)"/>
+    <text x="80" y="270" text-anchor="start" fill="#8fc1f2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15" font-weight="700" letter-spacing="1.1">T0 · 输入</text>
+    <text x="80" y="312" text-anchor="start" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="26" font-weight="700">需求输入</text>
+    <path d="M80 334H304" stroke="#5785b7" stroke-opacity="0.8"/>
+    <circle cx="84" cy="376" r="4" fill="#8fc1f2"/>
+    <text x="100" y="382" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">任务 + 模式</text>
+    <circle cx="84" cy="418" r="4" fill="#8fc1f2"/>
+    <text x="100" y="424" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">明确文件列表</text>
+    <circle cx="84" cy="460" r="4" fill="#8fc1f2"/>
+    <text x="100" y="466" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">项目根目录</text>
+    <circle cx="84" cy="502" r="4" fill="#8fc1f2"/>
+    <text x="100" y="508" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">所选订阅</text>
+  <rect x="360" y="230" width="272" height="360" rx="24" fill="#172d44" stroke="#45698d" stroke-width="2" filter="url(#shadow)"/>
+    <text x="384" y="270" text-anchor="start" fill="#9eb9d7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15" font-weight="700" letter-spacing="1.1">T1 · 边界</text>
+    <text x="384" y="312" text-anchor="start" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="26" font-weight="700">MCP Core</text>
+    <path d="M384 334H608" stroke="#45698d" stroke-opacity="0.8"/>
+    <circle cx="388" cy="376" r="4" fill="#9eb9d7"/>
+    <text x="404" y="382" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">范围 + UTF-8</text>
+    <circle cx="388" cy="418" r="4" fill="#9eb9d7"/>
+    <text x="404" y="424" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">大小 + 凭据检查</text>
+    <circle cx="388" cy="460" r="4" fill="#9eb9d7"/>
+    <text x="404" y="466" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">不可变输入快照</text>
+    <circle cx="388" cy="502" r="4" fill="#9eb9d7"/>
+    <text x="404" y="508" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">锁定订阅 + 模型</text>
+  <rect x="664" y="230" width="272" height="360" rx="24" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+    <text x="688" y="270" text-anchor="start" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15" font-weight="700" letter-spacing="1.1">T2 · 执行</text>
+    <text x="688" y="312" text-anchor="start" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="26" font-weight="700">模型适配器</text>
+    <path d="M688 334H912" stroke="#38aaa2" stroke-opacity="0.8"/>
+    <circle cx="692" cy="376" r="4" fill="#6fe2d2"/>
+    <text x="708" y="382" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">任务提示词</text>
+    <circle cx="692" cy="418" r="4" fill="#6fe2d2"/>
+    <text x="708" y="424" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">快照 + 反馈</text>
+    <circle cx="692" cy="460" r="4" fill="#6fe2d2"/>
+    <text x="708" y="466" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">Worker 文本 / 补丁</text>
+    <circle cx="692" cy="502" r="4" fill="#6fe2d2"/>
+    <text x="708" y="508" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">用量 + 耗时</text>
+  <rect x="968" y="230" width="272" height="360" rx="24" fill="#173454" stroke="#5785b7" stroke-width="2" filter="url(#shadow)"/>
+    <text x="992" y="270" text-anchor="start" fill="#8fc1f2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15" font-weight="700" letter-spacing="1.1">T3 · 验收</text>
+    <text x="992" y="312" text-anchor="start" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="26" font-weight="700">验收门</text>
+    <path d="M992 334H1216" stroke="#5785b7" stroke-opacity="0.8"/>
+    <circle cx="996" cy="376" r="4" fill="#8fc1f2"/>
+    <text x="1012" y="382" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">主 Agent 判定</text>
+    <circle cx="996" cy="418" r="4" fill="#8fc1f2"/>
+    <text x="1012" y="424" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">应用选定补丁</text>
+    <circle cx="996" cy="460" r="4" fill="#8fc1f2"/>
+    <text x="1012" y="466" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">运行本地测试</text>
+    <circle cx="996" cy="502" r="4" fill="#8fc1f2"/>
+    <text x="1012" y="508" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">通过 / 反馈 / 停止</text>
+  <rect x="1272" y="230" width="272" height="360" rx="24" fill="#172d44" stroke="#45698d" stroke-width="2" filter="url(#shadow)"/>
+    <text x="1296" y="270" text-anchor="start" fill="#9eb9d7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15" font-weight="700" letter-spacing="1.1">T4 · 结果</text>
+    <text x="1296" y="312" text-anchor="start" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="26" font-weight="700">交付或接管</text>
+    <path d="M1296 334H1520" stroke="#45698d" stroke-opacity="0.8"/>
+    <circle cx="1300" cy="376" r="4" fill="#6ee2bc"/>
+    <text x="1316" y="382" text-anchor="start" fill="#6ee2bc" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">通过 → 整合</text>
+    <circle cx="1300" cy="418" r="4" fill="#6fe2d2"/>
+    <text x="1316" y="424" text-anchor="start" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">返工 → 同一 taskId</text>
+    <circle cx="1300" cy="460" r="4" fill="#f1d27a"/>
+    <text x="1316" y="466" text-anchor="start" fill="#f1d27a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">同一任务最多 3 次</text>
+    <circle cx="1300" cy="502" r="4" fill="#ff8b98"/>
+    <text x="1316" y="508" text-anchor="start" fill="#ff8b98" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">达上限 → 接管</text>
+  <path d="M332 420H357" fill="none" stroke="slate" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-slate)"/>
+  <path d="M636 420H661" fill="none" stroke="slate" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-slate)"/>
+  <path d="M940 420H965" fill="none" stroke="slate" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-slate)"/>
+  <path d="M1244 420H1269" fill="none" stroke="slate" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-slate)"/>
 
-  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif">
-    <text x="82" y="264" fill="#5ed7c0" font-size="12" font-weight="700" letter-spacing="1.2">T0 · 输入</text>
-    <text x="82" y="300" fill="#f7fbff" font-size="22" font-weight="650">需求输入</text>
-    <path d="M82 318H278" stroke="#315473"/><text x="82" y="348" fill="#c2d2e9" font-size="15">• 任务 + 模式</text><text x="82" y="379" fill="#c2d2e9" font-size="15">• 明确文件列表</text><text x="82" y="410" fill="#c2d2e9" font-size="15">• 项目根目录</text><text x="82" y="441" fill="#c2d2e9" font-size="15">• 所选订阅</text>
+  <rect x="56" y="660" width="700" height="92" rx="22" fill="#172d44" stroke="#45698d" stroke-width="2" filter="url(#shadow)"/>
+  <line x1="86" y1="692" x2="150" y2="692" stroke="#6fe2d2" stroke-width="2.6" stroke-dasharray="10 7" stroke-linecap="round"/>
+  <text x="170" y="699" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="600">时间推进 / 返工反馈</text>
+  <line x1="86" y1="727" x2="150" y2="727" stroke="#9eb9d7" stroke-width="2.6" stroke-linecap="round" marker-end="url(#arrow-slate)"/>
+  <text x="170" y="734" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="600">数据交接</text>
 
-    <text x="367" y="264" fill="#5ed7c0" font-size="12" font-weight="700" letter-spacing="1.2">T1 · 边界</text>
-    <text x="367" y="300" fill="#f7fbff" font-size="22" font-weight="650">MCP Core</text>
-    <path d="M367 318H563" stroke="#315473"/><text x="367" y="348" fill="#c2d2e9" font-size="15">• 范围 + UTF-8</text><text x="367" y="379" fill="#c2d2e9" font-size="15">• 大小 + 凭据检查</text><text x="367" y="410" fill="#c2d2e9" font-size="15">• 不可变输入快照</text><text x="367" y="441" fill="#c2d2e9" font-size="15">• 锁定订阅 + 模型</text>
+  <rect x="820" y="660" width="670" height="92" rx="22" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1155" y="698" text-anchor="middle" fill="#6fe2d2" font-family="ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Consolas, monospace" font-size="20" font-weight="700">agent_revise · 同一 taskId · 同订阅 · 同快照</text>
+  <text x="1155" y="728" text-anchor="middle" fill="#b8ddd8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">最多返工 2 次 · 失败不会静默切换订阅</text>
 
-    <text x="652" y="264" fill="#6fe7d1" font-size="12" font-weight="700" letter-spacing="1.2">T2 · 执行</text>
-    <text x="652" y="300" fill="#f7fbff" font-size="22" font-weight="650">模型适配器</text>
-    <path d="M652 318H848" stroke="#2f7f7b"/><text x="652" y="348" fill="#c2d2e9" font-size="15">• 任务提示词</text><text x="652" y="379" fill="#c2d2e9" font-size="15">• 快照 + 反馈</text><text x="652" y="410" fill="#c2d2e9" font-size="15">• Worker 文本 / 补丁</text><text x="652" y="441" fill="#c2d2e9" font-size="15">• 用量 + 耗时</text>
+  <path d="M1408 590V660" fill="none" stroke="cyan" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
+  <path d="M820 706H800V590" fill="none" stroke="cyan" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
 
-    <text x="937" y="264" fill="#f4d993" font-size="12" font-weight="700" letter-spacing="1.2">T3 · 验收</text>
-    <text x="937" y="300" fill="#f7fbff" font-size="22" font-weight="650">验收门</text>
-    <path d="M937 318H1133" stroke="#c89d3e"/><text x="937" y="348" fill="#f0e2bd" font-size="15">• 主 Agent 判定</text><text x="937" y="379" fill="#f0e2bd" font-size="15">• 应用选定补丁</text><text x="937" y="410" fill="#f0e2bd" font-size="15">• 运行本地测试</text><text x="937" y="441" fill="#f0e2bd" font-size="15">• 通过 / 反馈 / 停止</text>
-
-    <text x="1222" y="264" fill="#a8bdff" font-size="12" font-weight="700" letter-spacing="1.2">T4 · 结果</text>
-    <text x="1222" y="300" fill="#f7fbff" font-size="22" font-weight="650">交付或接管</text>
-    <path d="M1222 318H1418" stroke="#5474b0"/><text x="1222" y="348" fill="#c2d2e9" font-size="15">• 通过 → 整合</text><text x="1222" y="379" fill="#c2d2e9" font-size="15">• 返工 → 同一 taskId</text><text x="1222" y="410" fill="#c2d2e9" font-size="15">• 同一任务最多 3 次</text><text x="1222" y="441" fill="#c2d2e9" font-size="15">• 达上限 → 主 Agent 接管</text>
-  </g>
-
-  <g fill="none" stroke="#72d9c5" stroke-width="2.2" stroke-dasharray="9 7" stroke-linecap="round" marker-end="url(#arrow)">
-    <path d="M300 380H345"/><path d="M585 380H630"/><path d="M870 380H915"/><path d="M1155 380H1200"/>
-    <path d="M1320 530V650H750V530"/>
-  </g>
-  <rect x="800" y="620" width="560" height="48" rx="24" fill="#0d2436" stroke="#b88d32"/>
-  <text x="1080" y="650" text-anchor="middle" fill="#f4d993" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="15" font-weight="600">返工：同一 taskId · 同一订阅 · 最多 2 次</text>
-
-  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="14">
-    <line x1="240" y1="720" x2="300" y2="720" stroke="#72d9c5" stroke-width="2" stroke-dasharray="9 7"/><text x="316" y="725" fill="#a9bdd9">时间与数据交接</text>
-    <rect x="560" y="708" width="34" height="24" rx="7" fill="#172d4d" stroke="#5474b0"/><text x="610" y="725" fill="#a9bdd9">组件或状态</text>
-    <text x="900" y="725" fill="#a9bdd9">失败不会静默切换订阅</text>
-  </g>
-  <text x="750" y="785" text-anchor="middle" fill="#8fa7c7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif" font-size="14">完整开发流程中，T2–T3 按工作流阶段重复，并遵守声明回退路径与尝试上限。</text>
+  <text x="800" y="824" text-anchor="middle" fill="#9eb6d0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="500">完整开发流程使用 agent_workflow_start · T2–T3 按阶段重复</text>
 </svg>

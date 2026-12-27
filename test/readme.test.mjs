@@ -108,25 +108,38 @@ test('README diagrams are bilingual, current, and self-contained', () => {
   ]) {
     const svg = read(name);
     assert.match(svg, /<svg\b[^>]*viewBox="/, `${name}: missing viewBox`);
+    assert.match(svg, /<svg\b[^>]*width="1600"/, `${name}: must use the full-width layout`);
     assert.match(svg, /role="img"/, `${name}: missing image role`);
     assert.match(svg, /aria-label="/, `${name}: missing accessible label`);
   }
 
   for (const name of ['docs/assets/delegation-flow.zh-CN.svg', 'docs/assets/delegation-flow.en.svg']) {
     const svg = read(name);
-    assert.match(svg, /agent_workflow_start/, `${name}: must distinguish the staged workflow entry`);
+    assert.equal((svg.match(/stroke-dasharray="/g) ?? []).length, 1, `${name}: retry loop must use exactly one dashed path`);
+    assert.match(svg, /agent_revise/, `${name}: revise action must stay visible`);
   }
 
-  assert.match(read('docs/assets/delegation-flow.zh-CN.svg'), /最多 2[\s\S]*?次返工/);
-  assert.match(read('docs/assets/delegation-flow.en.svg'), /max 2[\s\S]*?retries/);
+  const zhFlow = read('docs/assets/delegation-flow.zh-CN.svg');
+  const enFlow = read('docs/assets/delegation-flow.en.svg');
+  assert.match(zhFlow, /最多返工 2 次/);
+  assert.match(enFlow, /up to 2 retries/);
+  assert.match(zhFlow, /达到 3 次上限[\s\S]*?主 Agent 接管执行/);
+  assert.match(enFlow, /3-attempt limit[\s\S]*?Main agent takes over/);
+  assert.match(zhFlow, /#49212a/);
+  assert.match(enFlow, /#49212a/);
 
   for (const name of ['docs/assets/dataflow-timeline.zh-CN.svg', 'docs/assets/dataflow-timeline.en.svg']) {
     const svg = read(name);
+    assert.match(svg, /height="880"/, `${name}: timeline should use the compact wide layout`);
     assert.match(svg, /stroke-dasharray="/, `${name}: timeline must use dashed handoffs`);
     assert.match(svg, /taskId/, `${name}: retry must preserve task identity`);
+    assert.match(svg, /agent_revise/, `${name}: retry must name the revise action`);
+    assert.match(svg, /agent_workflow_start/, `${name}: staged workflow boundary must remain visible`);
   }
-  assert.match(read('docs/assets/dataflow-timeline.zh-CN.svg'), /最多 2 次/);
-  assert.match(read('docs/assets/dataflow-timeline.en.svg'), /max 2 retries/);
+  assert.match(read('docs/assets/dataflow-timeline.zh-CN.svg'), /最多返工 2 次/);
+  assert.match(read('docs/assets/dataflow-timeline.en.svg'), /up to 2 retries/);
+  assert.match(zh, /delegation-flow\.zh-CN\.svg[^>]*width="100%"/);
+  assert.match(en, /delegation-flow\.en\.svg[^>]*width="100%"/);
 });
 
 test('README maintenance rules require bilingual and visual-design review', () => {

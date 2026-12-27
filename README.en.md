@@ -94,12 +94,14 @@ Read the same idea in three parts: **the main agent owns the outcome**, **MCP Co
 ## Delegation and review loop
 
 <p align="center">
-  <img src="docs/assets/delegation-flow.en.svg" alt="Simple delegation and review loop: main agent routes work to a worker, reviews the result, sends concrete feedback within the three-attempt limit, or takes over." width="78%">
+  <img src="docs/assets/delegation-flow.en.svg" alt="Current workflow: the main agent routes work to a worker and reviews the result; failed checks retry, while the attempt limit or no progress moves the task to main-agent takeover." width="100%">
 </p>
 
 This diagram matches the current one-shot tools. `agent_delegate` sends bounded, allowed work to a locked worker. The main agent reviews the result. If a specific check fails and attempts remain, `agent_revise` sends concrete feedback under the same `taskId`, route, and input snapshot. The task allows three total attempts: one initial delegation and at most two revisions. Accepted work is integrated and delivered. When the limit is reached, the answer is unchanged, or the main agent decides there is no progress, the main agent takes over and completes the task.
 
 This is the simple delegation loop. Staged development uses the nine-stage workflow described below, and the service never starts that workflow implicitly.
+
+Color supports the labels without carrying meaning alone: blue marks the main agent, cyan marks worker execution and revision, amber marks routing or a retained-fix path, red marks the limit or no-progress stop, and green marks acceptance and delivery. Solid arrows show normal progression, and the single dashed cyan path is the `agent_revise` loop with at most two retries.
 
 ## Why people use it
 
@@ -138,7 +140,7 @@ The complete state table, data structures, context diagram, sequence diagram, an
   <img src="docs/assets/dataflow-timeline.en.svg" alt="Dashed timeline data flow from request and MCP guard, through worker execution and main-agent review, to delivery, feedback retry, or takeover." width="100%">
 </p>
 
-Dashed connectors show chronological handoffs and the data or control crossing each boundary. A retry returns to the worker with concrete feedback while preserving the same `taskId`, route, and input snapshot. The same flow is available as searchable Mermaid text in the [low-level design](docs/lld.md).
+The dashed top rail shows time advancing, solid arrows show data handoff between stages, and the dashed cyan return path shows retry. A retry returns to the worker with concrete feedback while preserving the same `taskId`, route, and input snapshot. The same flow is available as searchable Mermaid text in the [low-level design](docs/lld.md).
 
 ## Start in one minute
 
@@ -225,7 +227,7 @@ Client registration for Codex, Claude Code, Gemini CLI, and generic stdio client
 - [Client setup](docs/clients.md)
 - [Roadmap and compatibility](docs/roadmap.md)
 - [Design guidelines](docs/design-guidelines.md)
-- [v2.1.2 requirements and release checklist](docs/releases/v2.1.2.md)
+- [v2.1.3 requirements and release checklist](docs/releases/v2.1.3.md)
 - [2.1 audit and verification](docs/audit-v2.1.md)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
