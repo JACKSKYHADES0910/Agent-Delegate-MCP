@@ -227,7 +227,7 @@ Client registration for Codex, Claude Code, Gemini CLI, and generic stdio client
 - [Client setup](docs/clients.md)
 - [Roadmap and compatibility](docs/roadmap.md)
 - [Design guidelines](docs/design-guidelines.md)
-- [v2.1.3 requirements and release checklist](docs/releases/v2.1.3.md)
+- [v2.1.4 requirements and release checklist](docs/releases/v2.1.4.md)
 - [2.1 audit and verification](docs/audit-v2.1.md)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 

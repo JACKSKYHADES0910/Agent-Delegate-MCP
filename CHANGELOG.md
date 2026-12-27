@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.4 — 2026-12-27
+
+### Fixed
+
+- Fixed invisible connector shafts in all four SVG diagrams. The previous paths used `slate` or `amber` as CSS color values, which browsers rejected, leaving only arrowheads visible. Every semantic connector now maps to an explicit palette hex color.
+- Increased connector strokes to 3.2 pixels and primary loops to 3.5 pixels, with smaller 9-pixel markers so short links keep visible shafts and clear arrowheads.
+- Replaced the large timeline legend panel with a slim 52-pixel full-width bar at the bottom and increased the timeline canvas to 1600×920.
+- Updated Chinese and English SVGs together and expanded automated checks to reject named semantic stroke values and verify the compact legend placement.
+
+### Verification
+
+- 49 local tests passed, including explicit SVG stroke-color and bottom-legend checks.
+- All four final SVGs rendered at 1600×1360 or 1600×920 and were visually inspected. Every connector shaft is visible.
+- `node setup.mjs check` passed offline, `npm pack --dry-run` included 45 entries, and Windows PowerShell 5.1/7 parsing reported zero errors.
+- Formal Codex and profile configuration hashes remained unchanged.
+- CI, Release assets, and published installer verification are recorded on the v2.1.4 Release page.
+
 ## 2.1.3 — 2026-12-27
 
 ### Changed

@@ -227,7 +227,7 @@ Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端�
 - [客户端接入](docs/clients.md)
 - [路线图与兼容策略](docs/roadmap.md)
 - [设计规范](docs/design-guidelines.md)
-- [v2.1.3 需求与发布验收清单](docs/releases/v2.1.3.md)
+- [v2.1.4 需求与发布验收清单](docs/releases/v2.1.4.md)
 - [2.1 审核与验证记录](docs/audit-v2.1.md)
 - [安全说明](SECURITY.md) · [变更日志](CHANGELOG.md)
 

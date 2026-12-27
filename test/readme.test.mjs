@@ -111,6 +111,9 @@ test('README diagrams are bilingual, current, and self-contained', () => {
     assert.match(svg, /<svg\b[^>]*width="1600"/, `${name}: must use the full-width layout`);
     assert.match(svg, /role="img"/, `${name}: missing image role`);
     assert.match(svg, /aria-label="/, `${name}: missing accessible label`);
+    assert.doesNotMatch(svg, /stroke="(?:slate|blue|cyan|amber|red|green)"/, `${name}: semantic words are invalid SVG stroke values`);
+    assert.match(svg, /markerWidth="9" markerHeight="9"/, `${name}: arrow markers should preserve short connector shafts`);
+    assert.match(svg, /stroke="#9eb9d7" stroke-width="3\.2"/, `${name}: connectors need an explicit visible stroke`);
   }
 
   for (const name of ['docs/assets/delegation-flow.zh-CN.svg', 'docs/assets/delegation-flow.en.svg']) {
@@ -130,7 +133,8 @@ test('README diagrams are bilingual, current, and self-contained', () => {
 
   for (const name of ['docs/assets/dataflow-timeline.zh-CN.svg', 'docs/assets/dataflow-timeline.en.svg']) {
     const svg = read(name);
-    assert.match(svg, /height="880"/, `${name}: timeline should use the compact wide layout`);
+    assert.match(svg, /height="920"/, `${name}: timeline should use the bottom-legend layout`);
+    assert.match(svg, /x="56" y="806" width="1488" height="52"/, `${name}: legend must be a slim bottom bar`);
     assert.match(svg, /stroke-dasharray="/, `${name}: timeline must use dashed handoffs`);
     assert.match(svg, /taskId/, `${name}: retry must preserve task identity`);
     assert.match(svg, /agent_revise/, `${name}: retry must name the revise action`);
