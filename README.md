@@ -1,171 +1,158 @@
+![Agent Delegate MCP](docs/assets/banner.svg)
+
 # Agent Delegate MCP
 
-一个本地运行、通过 stdio 连接的 MCP 服务。主代理可以选择 Codex、Claude Code、Gemini CLI 或其他支持本地 MCP 的客户端，把范围明确、可验证的文字任务交给指定订阅执行。订阅可以对应 DeepSeek Harness 登录，也可以对应一个 OpenAI 兼容的 Chat Completions API。
+[![Tests](https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/JACKSKYHADES0910/Agent-Delegate-MCP?display_name=tag)](https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases)
+[![License](https://img.shields.io/github/license/JACKSKYHADES0910/Agent-Delegate-MCP)](LICENSE)
+![Node](https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white)
 
-项目名和工具名使用通用的 Agent 命名。当前内置 DeepSeek Harness 与 Chat Completions 两条适配器，模型、端点和订阅名称由配置决定。更换主客户端通常只需改客户端注册，更换同协议模型只需改配置，接入不同协议时才需要增加适配器。
+Agent Delegate MCP 是一个本地 Agent 协作枢纽。它让 Codex、Claude Code、Gemini CLI 等主 Agent 把边界明确的任务交给可替换的 Worker 模型，同时把需求判断、代码写入、测试、验收和最终交付权留在主 Agent 手中。
 
-## 当前能力
+## Agent 是什么，为什么要把它们连起来
 
-- 可由 Codex、Claude Code、Gemini CLI 和其他本地 MCP 客户端分别注册，协议为 MCP `2025-11-25`，并兼容 `2025-06-18`、`2025-03-26`、`2024-11-05`。
-- 用订阅名区分模型、端点、密钥环境变量和允许读取的项目目录。
-- 支持 `deepseek-flash`、`deepseek-v4-pro`、带厂商前缀的模型 ID，以及服务商未来发布的兼容模型别名。
-- 支持按订阅手动切换。失败、限流、超时或额度不足时立即停止，不静默切换到另一家服务。
-- 只读取调用方明确列出的 UTF-8 文件，并限制在订阅允许的项目目录内。
-- 提供最多三轮的验收修订，包括首次交付与两次返工。返工沿用原订阅、原任务和首次材料快照。
-- API 密钥只从环境变量读取，配置文件只保存环境变量名。错误信息不回传上游正文或密钥。
-- 无运行时 npm 依赖，支持 Node.js 22 及以上版本。
+Agent 不只是会回答问题的模型。它还能读取材料、调用工具、修改项目并检查结果。能力越强，一次任务里需要承担的工作也越杂：理解目标、澄清歧义、查找上下文、生成方案、写代码、审查、运行测试、处理失败和决定何时停止。
 
-## 选一种方式开始
+把这些事情全部压给一个模型，容易出现三个问题：
 
-先安装 Node.js 22 或更高版本。Windows 用户可从发布包解压后运行下文命令，`.cmd` 启动器只在 Windows 上提供。Linux 和 macOS 可以直接使用 `node server.mjs`，Chat Completions 适配器不依赖 Windows。
+- 主上下文被大量草稿和试错过程占满，后面真正需要判断时反而缺少空间。
+- 主模型和 Worker 的职责混在一起，返工没有边界，任务编号和材料越派越乱。
+- 换一个模型或 API 时，客户端配置、鉴权和任务协议都要重写。
 
-### 1. 只有 OpenAI 兼容 API，没有 DeepSeek Harness
+Agent Delegate MCP 把协作拆成三个稳定角色：
 
-把 API 密钥保存在当前用户环境变量 `DEEPSEEK_API_KEY` 中，重新打开终端，然后运行：
+| 角色 | 负责什么 | 不负责什么 |
+| --- | --- | --- |
+| 主 Agent | 需求串讲、评审、决定方案、写文件、执行命令、自验证、联调与最终交付 | 不把未经确认的材料发给外部服务 |
+| MCP 服务 | 权限检查、输入快照、订阅路由、阶段状态机、次数限制、统一结果格式 | 不替主 Agent 改项目，也不执行模型建议的命令 |
+| Worker | 在明确阶段和输入内生成反串讲、说明文档、代码差异或其他文字产物 | 没有文件、命令、网络或再次委派工具 |
 
-```powershell
-node setup.mjs init api
-node setup.mjs install
+客户端和模型服务因此可以分别替换。Codex 可以换成 Claude Code 或 Gemini CLI，DeepSeek Harness 可以换成 OpenAI 兼容 API 或其他协议适配器，三者不需要互相重写。
+
+```mermaid
+flowchart LR
+  M["主 Agent<br/>Codex / Claude Code / Gemini"] -->|stdio MCP| S["Agent Delegate MCP"]
+  S --> C["权限与材料快照"]
+  S --> R["订阅路由<br/>profile / model"]
+  S --> W["可选工作流状态机"]
+  C --> A["Provider Adapter"]
+  R --> A
+  W --> A
+  A --> H["DeepSeek Harness"]
+  A --> K["Chat Completions API"]
+  M -->|唯一写入与验收权| P["项目 / 测试 / 交付"]
+  A -.->|无工具| X["不直接写项目"]
 ```
 
-`init api` 会生成默认配置，订阅名为 `api`，端点为 DeepSeek 官方 API。默认没有可读取的项目目录，因此可以直接执行纯文本任务。需要让模型读取文件时，在配置的 `projects` 中加入明确的本地绝对路径。
+## 开发流程怎样避免混乱
 
-安装器只执行本地 MCP 握手和就绪检查，不调用收费模型。完成后完全退出并重启 Codex，新建会话。
+2.1 版本新增可选的九阶段开发工作流。主 Agent 决定每个评审门是否通过，Worker 只执行被指定的阶段。评审失败时，只能回到状态表明确允许的上游阶段，不能自由跳转或靠新建任务绕过次数。
 
-### 2. 使用已有的 DeepSeek Harness 桌面登录
+| 阶段 | 执行者 | 产物 | 通过后 | 主要回退路径 |
+| --- | --- | --- | --- | --- |
+| 需求串讲 | 主 Agent | 需求简报 | 反串讲 | — |
+| 需求反串讲 | Worker | 理解、差异、假设与验收点 | 需求对齐 | 由对齐阶段触发 |
+| 需求对齐 | 主 Agent | 对齐后的需求 | 说明文档 | 需求串讲 / 反串讲 |
+| 说明文档 | Worker | 接口、流程、数据与测试方案 | 文档评审 | 由评审触发 |
+| 文档评审 | 主 Agent | 通过或具体缺口 | Coding | 说明文档 / 对齐 / 需求串讲 |
+| Coding | Worker | 候选 unified diff | Coding Review | 由评审触发 |
+| Coding Review | 主 Agent | 独立验收结论 | 自验证 | Coding / 说明文档 / 需求串讲 |
+| 自验证 | 主 Agent | 实际命令、测试证据与风险 | 联调 | Coding / 说明文档 / 需求串讲 |
+| 联调 | 主 Agent | 集成与回归证据 | 完成 | Coding / 说明文档 / 需求串讲 |
 
-确认 DeepSeek Harness 桌面端已经登录，它的 `dsh.cmd` 在 `PATH` 中。无需创建 API 密钥，也不需要配置文件：
+规则固定而清晰：
 
-```powershell
-node setup.mjs install
-```
+- 每个 Worker 阶段按 `(runId, stage)` 最多执行 3 次，失败也消耗一次，回退不重置。
+- 非通过判定必须给出具体反馈；主阶段缺少要求的产物会被拒绝。
+- Worker 不能伪造主阶段判定，也不能在工作流中切换订阅或重读磁盘。
+- 主 Agent 在 Coding Review 通过后自行应用选定改动、执行测试并填写证据。
+- 整条流程最多 24 次转换，状态保存在当前 MCP 进程内，24 小时过期。
+- 上库转测与 DTS 不在本版范围。
 
-没有配置文件和 `AGENT_DELEGATE_CONFIG` 时，新版会使用内置的 `desktop` 订阅，默认模型为 `deepseek-flash`。这个入口沿用 Codex 的已信任项目规则。DeepSeek Harness 适配器目前依赖 Windows 桌面端及其安装布局。
+上下文图、正常推进与回退顺序图、数据流图、工具接口和数据结构见 [低层设计（LLD）](docs/lld.md)。
 
-### 3. 同时准备桌面登录与 API 订阅
+## 一条命令安装
 
-```powershell
-node setup.mjs init multi
-# 按需编辑生成的配置，为每个订阅填写允许读取的项目路径。
-node setup.mjs install
-```
+安装脚本面向 Windows PowerShell，要求本机已有 Node.js 22 或更高版本，以及以下至少一种后端：
 
-默认订阅为 `desktop`。调用时可通过 `profile` 选择 `api` 或其他自定义订阅。若没有 DeepSeek Harness 桌面端，请选择第 1 种方式，或在配置中把 `defaultProfile` 改为 API 订阅。
+- 已登录的 DeepSeek Harness Desktop；
+- 当前用户环境变量 `DEEPSEEK_API_KEY`。
 
-Windows 用户也可以运行 `Install.cmd` 和 `Uninstall.cmd`。它们调用同一个安装器。安装器会写入 `~/.codex/agent-delegate` 管理运行的八个文件，并注册 `[mcp_servers.agent_delegate]`。新安装默认不修改全局协作规则。旧版已经由本工具管理过的规则会在升级时更新为新名称。需要把自动委派偏好写入 Codex 的 `AGENTS.md` 或 `AGENTS.override.md` 时，显式运行：
-
-```powershell
-node setup.mjs install --auto-delegate
-```
-
-## 验证
-
-安装后的离线握手：
-
-```powershell
-node setup.mjs check
-node server.mjs --check
-```
-
-对默认订阅执行一次真实联网算术自检。该命令会产生一次很小的模型用量：
+在希望默认允许读取的项目目录打开 PowerShell，执行：
 
 ```powershell
-node server.mjs --live
-node server.mjs --live <订阅名>
+irm https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest/download/install.ps1 | iex
 ```
 
-在 Codex 新会话中可以明确说：
+脚本会完成整条安装链路：
+
+1. 从同一 Release 下载源码 ZIP 和 `SHA256SUMS.txt`，校验摘要。
+2. 解压到临时目录，保持安装目录干净。
+3. 运行 `setup.mjs install --mode auto`，自动探测 Harness 与 API 环境。
+4. 根据探测结果生成 `desktop`、`api` 或 `multi` 订阅，密钥只保留在环境变量。
+5. 把运行文件安装到 `~/.codex/agent-delegate`，注册 `[mcp_servers.agent_delegate]`。
+6. 通过真实 stdio MCP 握手检查工具清单和默认订阅，不发起收费模型请求。
+7. 任一步失败时回滚本次写入，成功后清理临时目录。
+
+脚本只会写入当前安装目标。已有 `config.json` 不会被覆盖；当前目录如果是普通项目目录，会成为第一个允许读取的默认项目。在用户主目录、磁盘根目录或解压包目录运行时不会自动授权该目录。
+
+安装后完全退出并重新打开 Codex，新建会话。也可以直接从源码运行同一安装器：
+
+```powershell
+node setup.mjs install --mode auto --project D:\Project\Example
+```
+
+高级模式、配置字段、已有配置更新和卸载见 [安装与配置](docs/configuration.md)。
+
+## 怎么调用
+
+简单的一对一委派保留原有三个工具：
+
+| 工具 | 用途 |
+| --- | --- |
+| `agent_status` | 查看订阅与本地就绪状态。`live=true` 会执行一次小额计费自检。 |
+| `agent_delegate` | 传入任务与显式文件，由指定订阅生成报告、草稿或补丁。 |
+| `agent_revise` | 用原任务、原订阅和首次材料快照做最多两次返工。 |
+
+需要九阶段流程时使用独立工作流层：
+
+| 工具 | 用途 |
+| --- | --- |
+| `agent_workflow_start` | 创建 run，固定任务、文件快照、订阅和模型，进入需求串讲。 |
+| `agent_workflow_step` | 主阶段提交判定与证据；Worker 阶段执行一次生成并自动推进。 |
+| `agent_workflow_status` | 查看当前阶段、可用判定、尝试次数、产物摘要和转换历史。 |
+| `agent_workflow_cancel` | 取消空闲 run。正在执行的 Worker 由 MCP 取消通知中止。 |
+
+第一次验证可以说：
 
 > 调用 agent_status，再调用 agent_delegate，让它只计算 73 加 29，报告工具返回结果和用量。
 
-正确结果是 102。助手自己算出 102 不能证明 MCP 工具已连接到模型。
+若使用工作流，可以让主 Agent 从 `agent_workflow_start` 开始，并严格按每一步返回的阶段说明继续。
 
-## 配置订阅
+## 替换客户端或后端
 
-默认配置文件为 `~/.agent-delegate/config.json`。可用 `AGENT_DELEGATE_CONFIG` 指向另一个本地绝对路径。配置文件只写环境变量名，不写密钥：
+- **替换主 Agent**：Codex、Claude Code、Gemini CLI 和其他支持 stdio MCP 的客户端都可以注册同一个本地服务。接入命令与信任限制见 [客户端接入](docs/clients.md)。
+- **替换模型或 API**：给新模型起一个订阅名，填写模型 ID、基址和密钥环境变量即可继续使用同一组 MCP 工具。完整字段见 [订阅配置](docs/configuration.md)。
+- **新增协议**：在独立适配器中实现统一的 `fields / validate / status / run` 契约，再在路由表注册。现有工具与工作流无需改动。扩展步骤见 [架构说明](docs/architecture.md)。
 
-```json
-{
-  "defaultProfile": "deepseek-api",
-  "profiles": {
-    "deepseek-api": {
-      "type": "chat-completions",
-      "baseUrl": "https://api.deepseek.com",
-      "apiKeyEnv": "DEEPSEEK_API_KEY",
-      "model": "deepseek-flash",
-      "projects": ["D:\\Project\\Example"],
-      "defaultProject": "D:\\Project\\Example"
-    },
-    "kimi": {
-      "type": "chat-completions",
-      "baseUrl": "https://api.moonshot.cn/v1",
-      "apiKeyEnv": "KIMI_API_KEY",
-      "model": "kimi-k3.1-pro",
-      "projects": []
-    },
-    "desktop": {
-      "type": "harness",
-      "model": "deepseek-flash",
-      "projects": ["D:\\Project\\Example"]
-    }
-  }
-}
-```
+## 安全边界
 
-`chat-completions` 接受 HTTPS 基址，或仅限本机回环地址的 HTTP 基址。基址不要带账号、查询参数、片段或末尾的 `/chat/completions`。`projects` 为空时拒绝读取任何文件。Kimi 示例来自其公开的 Chat Completions 文档，本项目未使用真实 Kimi 密钥做线上验证，实际模型可用性和额度以服务商为准。
+- 只读取调用方明确列出的 UTF-8 文件，限制在订阅授权的 `projects` 内，不自动遍历项目。
+- 拒绝隐藏路径、符号链接、目录联接、硬链接、设备名、常见凭据模式、NUL 和超过 768 KiB 的输入。
+- 每个订阅分别保存环境变量名和项目范围，切换订阅不会继承其他订阅的文件权限。
+- Chat Completions 仅允许 HTTPS 或本机回环 HTTP，拒绝重定向、工具调用、异常角色、截断结果和超大响应。
+- Worker 无工具，不能写项目、执行命令或再次委派。主 Agent 负责审查所有候选内容。
+- 工作流产物保存在当前进程内存中，状态响应的预览、摘要和临时文件可随时清理。进程重启后工作流不会恢复。
+- 环境变量与文件规则只是降低误发风险的边界，不能代替调用方对保密、隐私和授权范围的判断。
 
-完整字段、两个初始化预设、配置更新与错误处理见 [docs/configuration.md](docs/configuration.md)。
+## 文档与验证
 
-## MCP 工具
+- [低层设计 LLD](docs/lld.md)：接口设计、业务流、数据结构、上下文图、顺序图和数据流图。
+- [架构与扩展](docs/architecture.md)：模块边界、适配器契约和兼容策略。
+- [订阅与安装配置](docs/configuration.md)：字段、自动探测、预设和错误处理。
+- [客户端接入](docs/clients.md)：Codex、Claude Code、Gemini CLI 与通用 stdio 配置。
+- [路线图](docs/roadmap.md)：自动路由、持久任务、更多协议和跨平台 Harness。
+- [2.0 审核记录](docs/audit-v2.md) 与 [2.1 审核记录](docs/audit-v2.1.md)：已发现问题、边界和实际验证证据。
+- [变更日志](CHANGELOG.md) 与 [安全说明](SECURITY.md)。
 
-| 工具 | 参数 | 行为 |
-| --- | --- | --- |
-| `agent_status` | `profile?`、`live?` | 返回订阅列表、默认订阅和所选订阅的本地就绪状态。`live=true` 会发起一次小额自检。 |
-| `agent_delegate` | `task`、`profile?`、`project?`、`files?`、`mode?` | 把任务与显式文件交给所选订阅。`mode` 支持 `report`、`draft` 和 `patch`。 |
-| `agent_revise` | `taskId`、`feedback` | 使用原订阅、首次输入和上一版输出修订，同一任务共三轮（首次加两次修订）。不能更换订阅或增加文件。 |
-
-单次任务最多 12,000 字符，最多 160 个不重复的相对文件名，提示词与文件编码后合计上限为 768 KiB。报告超过 2,000 字符，或模式为 `draft`、`patch` 时，完整候选内容写入系统临时目录，MCP 返回路径与短预览。候选内容不会写入项目。
-
-每个 MCP 进程一次只运行一个任务。可修订状态只保存在内存中，保留最近八项，每项三十分钟后过期。进程重启、拒绝、超时、取消或修订未产生变化都会结束该任务编号。
-
-## 接入其他客户端
-
-- Codex 使用安装器生成的配置。也可以运行 `codex mcp add` 手动注册。
-- Claude Code 使用 `claude mcp add --scope user agent_delegate -- node <绝对路径> [dsh.cmd]`。
-- Gemini CLI 使用 `gemini mcp add agent_delegate node <绝对路径> [dsh.cmd] --scope user --timeout 400000`，并在受信任工作区中启用 MCP。
-- 其他支持 stdio 的 MCP 客户端直接启动 `node <绝对路径>/server.mjs [dsh.cmd]`。
-
-具体命令、环境变量传递方式以及不同客户端的信任限制见 [docs/clients.md](docs/clients.md)。
-
-## 数据与权限
-
-发送任务或文件前，程序会检查路径、隐藏文件、常见凭据模式、二进制内容、符号链接、硬链接和大小上限。这些检查用于降低误发风险，无法证明任意文本都不含敏感信息。发送前仍要确认材料允许交给目标服务商。
-
-Chat Completions 适配器执行一次非流式请求，拒绝重定向、工具调用、被截断的响应、异常角色和超大响应。Harness 适配器为每个任务启动独立的只读进程，关闭模型工具、技能和桌面端反向委派插件。两种适配器都不会自动遍历项目或执行模型给出的命令。
-
-## 兼容与发布状态
-
-这是本地 MCP 服务包。它不依赖某一个 IDE 的插件清单，也不提供托管网关。当前通过 GitHub 源码与 Release 分发，`package.json` 保持 `private: true`，避免误触发 npm 发布。版本、适配器边界与扩展步骤见 [docs/architecture.md](docs/architecture.md)，后续方向见 [docs/roadmap.md](docs/roadmap.md)。
-
-v1 的 `codex_to_dsh` 配置、`codex-to-dsh` 安装目录和旧协作规则会在安装 2.0 时自动迁移到 `agent_delegate` 与 `agent-delegate`。工具清单元数据只公布 `agent_*` 名称。旧会话保留的 `dsh_*` 调用会在当前服务进程内映射到新工具，便于平滑重启。
-
-## 当前验证证据
-
-2026-12-27 的本地验证包括 26 项自动化测试、离线 MCP 握手、真实 DeepSeek Harness 联网调用，以及三个客户端连接检查。
-
-| 检查 | 结果 |
-| --- | --- |
-| 自动化回归 `node --test` | 26 项全部通过，覆盖安装回滚、模拟 API 路由、权限隔离、取消、超时和修订上限。 |
-| 离线握手 `node setup.mjs check` | 通过，工具清单包含三个 `agent_*` 工具，未调用模型。 |
-| 真实 Harness 调用 `node server.mjs --live` | 通过，耗时约 5.3 秒，返回 680 tokens。模型用量会随运行变化。 |
-| Codex CLI 0.180.0-alpha.5.1 | App Server 的 MCP 状态返回 `agent-delegate-mcp 2.0.0` 与三个工具。 |
-| Claude Code 2.1.358 | 在受信任目录中执行 `claude mcp list` 显示 Connected。 |
-| Gemini CLI 0.74.1 | 在受信任工作区中执行 `gemini mcp list` 显示 Connected。 |
-
-Chat Completions 路径使用本机模拟服务验证请求、鉴权、限流、重定向、超时、取消和输出限制，没有使用付费第三方 API 密钥。GitHub Actions 会运行 Linux 与 Windows、Node.js 22 与 24 的回归矩阵，但不接触真实账号。
-
-完整审核记录与已知边界见 [docs/audit-v2.md](docs/audit-v2.md)。
-
-## 许可证
-
-[MIT](LICENSE)
+许可证为 [MIT](LICENSE)。

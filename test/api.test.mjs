@@ -57,6 +57,8 @@ test('missing, malformed, or unsafe config never falls back or echoes secrets', 
     assert.equal(result.status, 1);
     assert.doesNotMatch(result.stderr + result.stdout, /never-echo-this|mock-key/);
   }
+  writeFileSync(file, JSON.stringify({ defaultProfile: 'h', profiles: { h: { type: 'harness', model: 'x', dshCmd: 'relative/dsh.cmd' } } }));
+  assert.equal(cli(script, '--check').status, 1);
   writeFileSync(file, '{"profiles": "never-echo-this"');
   const invalid = cli(script, '--check');
   assert.equal(invalid.status, 1);
@@ -122,7 +124,7 @@ test('stdio routes by name, keeps revisions on one backend, checks access and st
   assert.equal((await rpc('initialize', init)).result.protocolVersion, init.protocolVersion);
   send('notifications/initialized', {});
   assert.equal((await rpc('initialize', init)).error.code, -32600);
-  assert.equal((await rpc('tools/list')).result.tools.length, 3);
+  assert.equal((await rpc('tools/list')).result.tools.length, 7);
   assert.deepEqual((await call('agent_status', {})).profiles, ['主订阅', 'B', 'busy']);
   assert.deepEqual((await call('dsh_status', {})).profiles, ['主订阅', 'B', 'busy']);
   const task = { task: 'summarize', files: ['x.md'] };
@@ -152,6 +154,26 @@ test('stdio routes by name, keeps revisions on one backend, checks access and st
   assert.equal((await call('agent_status', { profile: 'B', live: true })).live, 'passed');
   assert.match(await call('agent_delegate', { profile: 'busy', task: 'test' }, true), /429/);
   assert.equal(requests.length, 5);
+  writeFileSync(join(root, 'x.md'), 'workflow-original');
+  const wf = await call('agent_workflow_start', { task: 'workflow task', files: ['x.md'] });
+  writeFileSync(join(root, 'x.md'), 'workflow-new');
+  assert.equal(wf.stage.id, 'requirement_brief');
+  assert.equal(wf.route.profile, '主订阅');
+  const firstStep = await call('agent_workflow_step', { runId: wf.runId, artifact: 'requirements' });
+  assert.equal(firstStep.stage.id, 'reverse_brief');
+  const workerStep = await call('agent_workflow_step', { runId: wf.runId });
+  assert.equal(workerStep.stage.id, 'requirement_alignment');
+  assert.equal(workerStep.artifact.kind, 'worker');
+  assert.equal(requests.length, 6);
+  assert.equal(requests[5].auth, 'Bearer mock-key-alpha');
+  assert.match(requests[5].input.messages[1].content, /requirements/);
+  assert.match(requests[5].input.messages[1].content, /workflow-original/);
+  assert.doesNotMatch(requests[5].input.messages[1].content, /workflow-new/);
+  const listed = await call('agent_workflow_status', {});
+  assert.equal(listed.runs.some(run => run.runId === wf.runId), true);
+  const canceled = await call('agent_workflow_cancel', { runId: wf.runId });
+  assert.equal(canceled.status, 'cancelled');
+  assert.match(await call('agent_workflow_step', { runId: wf.runId }, true), /已结束或被阻塞/);
 });
 
 test('chat adapter rejects redirects, tool calls, truncated replies, oversized output, timeout and cancellation', async t => {

@@ -22,3 +22,29 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: node --test
       - run: npm pack --dry-run
+      - name: Smoke test unified installer in isolation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $root = Join-Path $env:RUNNER_TEMP ("agent-delegate-ci-" + [Guid]::NewGuid().ToString('N'))
+          $project = Join-Path $root 'project'
+          $codexHome = Join-Path $root 'codex'
+          $config = Join-Path $root 'config.json'
+          $zip = Join-Path $root ("Agent-Delegate-MCP-$version.zip")
+          New-Item -ItemType Directory -Force -Path $root,$project,$codexHome | Out-Null
+          git archive --format=zip --prefix="Agent-Delegate-MCP-$version/" HEAD -o $zip
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          $sums = Join-Path $root 'SHA256SUMS.txt'
+          [IO.File]::WriteAllText($sums, "$hash  $(Split-Path -Leaf $zip)`n", [Text.UTF8Encoding]::new($false))
+          $env:CODEX_HOME = $codexHome
+          $env:AGENT_DELEGATE_CONFIG = $config
+          $env:DEEPSEEK_API_KEY = 'fake-ci-only'
+          $env:AGENT_DELEGATE_MODE = 'api'
+          $env:AGENT_DELEGATE_PROJECT = $project
+          $env:AGENT_DELEGATE_ARCHIVE = $zip
+          $env:AGENT_DELEGATE_CHECKSUM_FILE = $sums
+          Get-Content -Raw -LiteralPath install.ps1 | Invoke-Expression
+          if (-not (Test-Path -LiteralPath $config) -or -not (Test-Path -LiteralPath (Join-Path $codexHome 'agent-delegate/server.mjs'))) {
+            throw 'Unified installer did not produce isolated config and runtime.'
+          }

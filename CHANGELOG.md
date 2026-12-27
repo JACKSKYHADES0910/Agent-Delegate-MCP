@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.1.0 — 2026-12-27
+
+### Added
+
+- Optional development workflow with nine stages, declared return paths, per-stage worker limits, transition cap, locked route/snapshot and bounded artifacts.
+- Four workflow tools: `agent_workflow_start`, `agent_workflow_step`, `agent_workflow_status` and `agent_workflow_cancel`.
+- Low-level design guide with interface, business flow, data structures, context diagram, sequence diagram and data-flow diagram.
+- Unified `install.ps1` entry that verifies SHA-256, downloads a release archive and invokes `setup.mjs install --mode auto`.
+- Automatic setup probing for Harness and API profiles, zero-write failure when neither is available, and rollback of newly provisioned config.
+- Profile-level `dshCmd` for Harness; positional shim arguments remain only for v2 upgrade compatibility.
+- Reproducible release builder for ZIP, npm tarball, installer script and checksums.
+- GitHub banner, badges, product narrative and workflow overview.
+- Isolated install tests that verify official Codex configuration files remain unchanged.
+
+### Changed
+
+- Updated architecture, configuration, client, roadmap, security and audit documentation for 2.1.
+- Workflow artifacts are limited to 256 KiB each and 1 MiB per run; current prompts still respect the 768 KiB input limit.
+- Installer tests and MCP handshake now verify all seven tools.
+
 ## 2.0.0 — 2026-12-27
 
 ### Changed

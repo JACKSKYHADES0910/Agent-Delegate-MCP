@@ -158,10 +158,12 @@ test('existing unowned MCP block is never overwritten', t => {
 // Integration fixture: real DSH CLI with a fake API-key route on IPv4 loopback.
 // Only the isolated test copy uses a fake model endpoint. No real account or keys.
 test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { timeout: 75000 }, async t => {
-  try { desktop(); } catch { return t.skip('DeepSeek Harness Desktop not installed.'); }
+  let found;
+  try { found = desktop(); } catch { return t.skip('DeepSeek Harness Desktop not installed.'); }
   const { home, base } = fixture(t);
-  useConfig(t, home, [base.project], { type: 'harness', model: 'deepseek-v4-pro' });
+  useConfig(t, home, [base.project], { type: 'harness', model: 'deepseek-v4-pro', dshCmd: found.shim });
   const { entry, shim } = configure(home);
+  assert.equal(shim, undefined);
   const requests = [];
   const server = createServer(async (req, res) => {
     if (req.method === 'GET') {
@@ -230,7 +232,7 @@ test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { t
   }
   assert.equal((await send('initialize', { protocolVersion: '2025-06-18' })).protocolVersion, '2025-06-18');
   child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  assert.deepEqual((await send('tools/list', {})).tools.map(t => t.name).sort(), ['agent_delegate', 'agent_revise', 'agent_status']);
+  assert.deepEqual((await send('tools/list', {})).tools.map(t => t.name).sort(), ['agent_delegate', 'agent_revise', 'agent_status', 'agent_workflow_cancel', 'agent_workflow_start', 'agent_workflow_status', 'agent_workflow_step']);
   const blocked = await send('tools/call', { name: 'agent_delegate', arguments: { ...base, files: ['.env'] } });
   assert(blocked.isError);
   assert.equal(requests.length, 1);

@@ -1,7 +1,7 @@
 {
   "name": "agent-delegate-mcp",
-  "version": "2.0.0",
-  "description": "Local stdio MCP server for delegating scoped tasks to DeepSeek Harness or OpenAI-compatible Chat Completions profiles.",
+  "version": "2.1.0",
+  "description": "Local stdio MCP server for delegating scoped tasks and staged development workflows to DeepSeek Harness or OpenAI-compatible profiles.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,7 +19,8 @@
     "deepseek",
     "codex",
     "claude-code",
-    "gemini-cli"
+    "gemini-cli",
+    "workflow"
   ],
   "private": true,
   "type": "module",
@@ -31,18 +32,21 @@
   },
   "scripts": {
     "test": "node --test",
-    "check": "node setup.mjs check"
+    "check": "node setup.mjs check",
+    "release:build": "node scripts/build-release.mjs"
   },
   "files": [
     "server.mjs",
     "setup.mjs",
+    "install.ps1",
     "lib/*.mjs",
     "lib/worker.yml",
     "Install.cmd",
     "Uninstall.cmd",
     "examples/config.example.json",
-    "docs/*.md",
+    "docs/",
     "CHANGELOG.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "scripts/build-release.mjs"
   ]
 }

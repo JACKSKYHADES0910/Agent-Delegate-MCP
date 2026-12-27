@@ -1,58 +1,58 @@
 # 架构与扩展
 
-## 设计目标
+完整接口、业务流、数据结构与三张 LLD 图见 [lld.md](lld.md)。本文说明代码边界和扩展位置。
 
-Agent Delegate MCP 把三个变化轴分开处理：
+## 目标与不变量
 
-1. 主代理客户端负责生成任务、提供工具入口、验收结果和写入项目。
-2. MCP 服务负责协议、权限、材料快照、任务编号、修订次数和统一结果格式。
-3. 适配器负责和一个模型服务通信，并把响应转换成纯文本、用量和耗时。
+Agent Delegate MCP 把三件容易耦合的事分开：
 
-当前默认工作模式是按订阅手动选择。`defaultProfile` 决定省略 `profile` 时的目标，显式 `profile` 可以覆盖本次调用。任何失败都会终止当前任务，调用方决定是否用另一个订阅重新发起。这样可以避免材料在未明确授权时被送往第二家服务商。
+1. **主客户端**决定目标、验收、写文件和执行命令。
+2. **MCP 服务**负责协议、权限、快照、订阅路由、工作流状态和统一结果。
+3. **Provider Adapter**只负责与一种模型服务通信。
 
-## 数据流
+无论更换主客户端、模型或 API，以下不变量保持不变：
+
+- Worker 没有文件、命令、网络或再次委派工具。
+- 只把明确选择的文件和任务发送给当前订阅。
+- 订阅在任务或工作流启动后锁定，失败不静默切换。
+- 适配器返回纯文本、用量和耗时；主 Agent 独立验收后才采用。
+- 密钥只从环境变量读取，配置文件、日志和工具响应都不保存密钥值。
+
+## 模块边界
+
+| 文件 | 职责 | 扩展时需要修改吗 |
+| --- | --- | --- |
+| `server.mjs` | stdio JSON-RPC、MCP 生命周期、七个工具、单执行槽与取消 | 新工具或协议能力时 |
+| `lib/profiles.mjs` | 配置校验、订阅选择、路由与适配器分派、材料快照入口 | 新适配器增加一行注册 |
+| `lib/materials.mjs` | 项目授权、文件检查、输入快照、提示词组装、结果交付 | 新权限规则时 |
+| `lib/chat.mjs` | OpenAI 兼容 `/chat/completions` 适配器 | 无关 |
+| `lib/harness.mjs` | DeepSeek Harness Desktop 只读无头适配器 | 无关 |
+| `lib/review.mjs` | 一对一委派的任务编号、三轮上限与材料快照修订 | 无关 |
+| `lib/workflow.mjs` | 可选开发工作流、阶段转换、次数和内存状态 | 新工作流定义时 |
+| `setup.mjs` | 自动探测、配置生成、安装、迁移、校验和回滚 | 新客户端安装方式时 |
+| `install.ps1` | Release 下载、摘要校验、临时解压与统一入口 | 发布渠道变化时 |
+
+## 调用路径
 
 ```text
-Codex / Claude Code / Gemini CLI / 其他 MCP 客户端
-                    |
-                    | stdio JSON-RPC
-                    v
-server.mjs  ->  协议与工具定义
-                    |
-                    v
-lib/profiles.mjs  ->  配置校验、订阅选择、适配器分派
-                    |
-                    v
-lib/materials.mjs  ->  项目授权、文件选择、UTF-8/大小/凭据检查、材料快照
-                    |
-          +---------+---------+
-          |                   |
-          v                   v
-lib/harness.mjs          lib/chat.mjs
-DeepSeek Harness 登录     OpenAI 兼容 Chat Completions
-          |                   |
-          +---------+---------+
-                    |
-                    v
-lib/review.mjs  ->  交付格式、临时文件、同一 route 的修订状态
+MCP Client
+  -> server.mjs
+     -> router.prepare() 或 router.snapshot()
+        -> profiles.mjs 选择并锁定 profile/model
+        -> materials.mjs 校验权限并形成不可变输入
+     -> 一对一：review.mjs 管理 taskId 与两次返工
+        或 工作流：workflow.mjs 管理 runId、九阶段与回退
+     -> router.run()
+        -> harness.mjs 或 chat.mjs
+     -> deliver() 写长结果临时文件或返回短文
+  -> MCP 响应
 ```
 
-## 模块职责
-
-| 文件 | 职责 | 更换后端时是否需要修改 |
-| --- | --- | --- |
-| `server.mjs` | stdio JSON-RPC、MCP 生命周期、三个工具、取消与单任务限制 | 通常不需要 |
-| `lib/profiles.mjs` | 校验配置、选择订阅、把请求交给适配器 | 仅新增适配器时增加一行注册 |
-| `lib/chat.mjs` | Chat Completions 请求、Bearer 鉴权、响应和错误边界 | 不复用，作为独立适配器 |
-| `lib/harness.mjs` | 启动官方 DeepSeek Harness 无头进程并解析事件流 | 不复用，作为独立适配器 |
-| `lib/materials.mjs` | 文件权限、信任根目录、内容检查、提示词与结果交付 | 通常不需要 |
-| `lib/review.mjs` | 最多三轮验收修订、过期和淘汰、并发占用、原订阅锁定 | 通常不需要 |
-| `setup.mjs` | Codex 安装、升级、卸载、离线握手与配置预设 | 不需要 |
-| `lib/worker.yml` | Harness 只读配置隔离 | 只在 Harness 协议变化时修改 |
+`router.run` 只选择适配器，不包含工作流逻辑。`workflow.mjs` 只使用路由、快照、适配器结果与状态表，不直接读文件或访问网络。
 
 ## 适配器契约
 
-每种订阅类型映射到 `lib/profiles.mjs` 中的适配器对象：
+`lib/profiles.mjs` 的 `adapters` 是唯一注册表。每个适配器导出：
 
 ```js
 {
@@ -67,84 +67,46 @@ lib/review.mjs  ->  交付格式、临时文件、同一 route 的修订状态
 }
 ```
 
-`job` 至少包含 `prompt`、`mode`、`bytes`、`count`、`profile` 和 `model`。适配器必须：
+适配器必须：
 
-- 只发送任务与材料给当前 `profile`。
-- 遵守传入的 `AbortSignal` 和超时。
-- 限制响应大小，拒绝非预期工具调用、截断结果或空结果。
-- 不把上游错误正文、密钥、推理过程或临时路径写入返回值与错误信息。
-- 返回 `{ text, usage, elapsedMs }`。`usage` 字段可省略。
-- 不在内部重试或切换到另一个订阅。
+- 只连接当前 `profile`，遵守 `AbortSignal` 和超时。
+- 限制响应大小，拒绝重定向、工具调用、截断、空结果和异常角色。
+- 不回传上游错误正文、密钥、推理内容或临时路径。
+- 不重试、不降级、不切换到其他订阅。
+- 返回纯文本 `text`、标准化后的 `usage` 与 `elapsedMs`。
 
-新增不同协议服务的步骤：
+新增协议时，新建 `lib/<name>.mjs`，在 `profiles.mjs` 注册类型，加入 `setup.mjs` 安装清单，并补齐模拟接口的取消、超时、错误脱敏和输出上限测试。客户端仍然只看到同一组 `agent_*` 工具。
 
-1. 新建 `lib/<name>.mjs`，导出统一适配器对象。
-2. 在 `lib/profiles.mjs` 的 `adapters` 映射中加入类型名。
-3. 更新配置校验、示例配置和客户端文档。
-4. 在 `setup.mjs` 的 `files` 清单加入新文件。
-5. 增加使用本地模拟端点的路由、取消、超时、错误脱敏与输出上限测试。
-6. 用 `node --test` 和 `node setup.mjs check` 验证，再决定是否做真实服务联网测试。
+## 订阅与材料边界
 
-这套接口不要求为每家服务新增一个 MCP 工具。客户端始终只看到三个 `agent_*` 工具。
+订阅由 `type`、`model`、`projects`、可选 `defaultProject` 和适配器字段组成：
 
-## 订阅与权限
+- `harness` 可配置 `dshCmd`，把安装器检测到的本地 `dsh.cmd` 固定在订阅内。旧版位置参数只为升级兼容保留。
+- `chat-completions` 配置 `baseUrl`、`apiKeyEnv` 和可选 `maxTokens`。
+- 新建配置由统一安装器自动填写 `projects`。没有配置文件的旧入口仍可沿用 Codex 信任表，但新接口不再依赖它。
 
-一个订阅包含：
+一次任务或工作流启动时，`materials.mjs` 读取明确文件的快照。后续返工或工作流阶段只使用快照，不重新读取磁盘。项目授权、UTF-8、隐藏分量、链接、硬链接、设备名、凭据模式和 768 KiB 输入上限都在发送前完成。
 
-- `type` 和 `model`，二者都必填。
-- `projects`，是该订阅允许读取的本地绝对路径集合。
-- `defaultProject`，是带文件调用且未显式传 `project` 时使用的路径，必须属于 `projects`。
-- Chat Completions 独有的 `baseUrl`、`apiKeyEnv` 和可选 `maxTokens`。
+## 两种协作模式
 
-没有配置文件且未设置 `AGENT_DELEGATE_CONFIG` 时，Codex 安装路径会使用内置的 `desktop` 订阅，并把项目授权交给 Codex 自己的已信任项目表。一旦创建配置文件，就必须显式填写 `projects`。这使 Claude Code、Gemini CLI 和其他客户端不依赖 Codex 的信任格式。
+**一对一委派**保留在 `agent_delegate` 与 `agent_revise`。每个 taskId 最多三轮，状态 30 分钟过期、保留最近八项。适用于日志分析、单个草稿和独立调查。
 
-文件路径执行以下检查：
+**开发工作流**由 `agent_workflow_*` 四个工具提供，定义见 [lld.md](lld.md)。它固定了阶段、执行者、回退表和 Worker 三次上限，并更新当前产物引用。状态只在当前进程内存保存，24 小时过期。工作流不会自动把候选 diff 写入项目，文件和命令操作始终由主 Agent 执行。
 
-- 只接受项目内明确的相对路径，拒绝通配符、绝对路径和隐藏路径分量。
-- 拒绝符号链接、目录联接、硬链接、非普通文件和 Windows 设备名。
-- 要求 UTF-8，拒绝 NUL 和常见凭据格式。
-- 最多 160 个文件，任务与材料编码后合计最多 768 KiB。
+## 安装与隔离
 
-这些措施是减少误操作的边界检查。调用方仍负责判断材料是否可以发送给目标服务商。
+`setup.mjs install` 一次完成配置探测、落盘、Codex 注册和离线握手：
 
-## 修订与失败语义
+- `--mode auto`：Harness 与 API 都存在时生成 `multi`，仅 Harness 生成 `desktop`，仅 API 生成 `api`，都没有则零写入失败。
+- 已存在配置时只读取，不覆盖、不重新排列订阅。
+- 新配置在验证或注册失败时由本次安装回滚，仅删除本次创建且未被修改的文件。
+- `CODEX_HOME` 决定 Codex 配置和运行目录。`AGENT_DELEGATE_CONFIG` 决定订阅配置。自动化测试同时指向临时目录，不得修改正式配置。
+- `install.ps1` 校验 ZIP 的 SHA-256 后才执行 `setup.mjs`，自身不保存密钥，也不扫描项目。
 
-`agent_delegate` 创建任务编号并保存原始路由与提示词快照。`agent_revise` 只能引用该编号，追加验收反馈和上一版输出，不重新读取源文件，也不接受新的 `profile` 或 `files`。
+## 兼容策略
 
-每个编号最多执行三次，即首次交付与两次修订。以下情况关闭编号：
-
-- 修订输出与上一版在去除首尾空白、统一换行后完全相同。
-- 请求被取消、超时、出现传输错误或适配器失败。
-- 使用次数达到三次。
-- 三十分钟过期、被第九个任务淘汰，或 MCP 进程重启。
-
-服务一次只执行一个任务。并发请求会立即返回忙错误，不排队。这是 v2 的明确行为，便于控制费用和取消语义。
-
-## 客户端与升级兼容
-
-v2 的公开 MCP 注册名和工具名为 `agent_delegate`、`agent_status`、`agent_revise`。v1 的安装目录为 `~/.codex/codex-to-dsh`，配置键为 `codex_to_dsh`，工具名为 `dsh_*`。
-
-安装 2.0 时，安装器会：
-
-- 校验旧目录拥有自己的管理标记，拒绝接管陌生目录。
-- 迁移托管的运行文件到 `~/.codex/agent-delegate`。
-- 将配置和已有托管协作规则块迁移到新名称。
-- 在验证或写入失败时恢复旧文件、旧配置和旧规则。
-
-新服务进程仍可识别当前活跃会话缓存中的 `dsh_*` 调用，但新工具清单只列出 `agent_*`。没有为不同客户端维护多份服务端实现。
-
-## 安全边界
-
-- 所有适配器都运行在调用方本机。服务没有 HTTP 监听端口或后台守护进程。
-- Chat Completions 仅允许 HTTPS，或 `127.0.0.1`/`[::1]` 的 HTTP 测试端点，拒绝重定向。
-- 配置文件拒绝未知字段，避免用户误写 `apiKey` 或请求头密钥。
-- 密钥只从环境变量读取。Codex 的 `env_vars` 只保存变量名。
-- 长输出写到当前用户系统临时目录，使用随机名称和独占创建。调用方使用后应删除。
-- 当前凭据检测是正则规则，不是完整的敏感信息分类器。它不能识别所有秘密或个人数据。
-
-## 兼容性约束
-
-- Node.js 22 及以上，无需安装第三方 npm 依赖。
-- Chat Completions 适配器可在 Windows、Linux 和 macOS 使用。
-- Harness 适配器目前只支持 Windows 版 DeepSeek Harness Desktop，并依赖当前桌面端的 `dsh.cmd` 与无头 profile 布局。
-- MCP 工具输入、输出字段与限制属于公开接口。更改时需要提升主版本或保留兼容层。
+- 2.1 保留 `agent_status`、`agent_delegate`、`agent_revise` 的既有语义。
+- v1 的 `codex_to_dsh` 配置、`codex-to-dsh` 目录和托管规则在安装时迁移。
+- v2 通过位置参数注册的 Harness 路径会在升级时保留；新安装只使用 profile 内的 `dshCmd`。
+- 可修订任务的 30 分钟与工作流的 24 小时是两套独立生命周期。
+- 上库转测、DTS、跨进程持久化、自动订阅优先级切换属于后续版本。

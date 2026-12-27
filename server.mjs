@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline';
 import { deliver } from './lib/materials.mjs';
 import { loadConfig, createRouter } from './lib/profiles.mjs';
 import { createReviewer, maxAttempts } from './lib/review.mjs';
+import { createWorkflow } from './lib/workflow.mjs';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url)));
 const profile = { type: 'string', description: 'Named subscription from agent_status. Omit for the configured default. Never send credentials.' };
@@ -12,7 +13,7 @@ const profile = { type: 'string', description: 'Named subscription from agent_st
 const tools = [
   {
     name: 'agent_delegate',
-    description: 'Delegate a scoped text task to an authorized model profile. Sends the task and selected files to that provider. Never send secrets or unauthorized data. Independently verify the result before using it. Revise using the same taskId.',
+    description: 'Delegate a simple one-off text task to an authorized model profile. For the staged development process use agent_workflow_start. Sends the task and selected files to that provider. Never send secrets or unauthorized data. Independently verify the result before using it. Revise using the same taskId.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['task'], properties: {
       profile,
       task: { type: 'string', minLength: 1, maxLength: 12000, description: 'Self-contained task, constraints and acceptance criteria, without chat history.' },
@@ -36,6 +37,45 @@ const tools = [
     description: 'List subscription names and check local readiness. live=true sends a small billable arithmetic challenge to the selected profile.',
     inputSchema: { type: 'object', additionalProperties: false, properties: { profile, live: { type: 'boolean', default: false } } },
     annotations: { destructiveHint: false, readOnlyHint: false, openWorldHint: true, idempotentHint: false }
+  },
+  {
+    name: 'agent_workflow_start',
+    description: 'Start the optional development workflow. The main agent performs client stages and owns file edits, commands, verification and acceptance. The worker only runs declared worker stages with the selected profile. Use agent_workflow_step to advance.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['task'], properties: {
+      task: { type: 'string', minLength: 1, maxLength: 12000, description: 'Self-contained task and acceptance context. The input snapshot is fixed for the run.' },
+      workflow: { type: 'string', enum: ['development'], default: 'development', description: 'Workflow definition. Version 2.1.0 supports development.' },
+      profile: { type: 'string', description: 'Worker subscription locked for the whole run. Omit for defaultProfile.' },
+      project: { type: 'string', description: 'Exact absolute project root authorized for this profile when files are supplied.' },
+      files: { type: 'array', maxItems: 160, items: { type: 'string' }, description: 'Explicit UTF-8 project-relative files captured once at start. Up to 768 KiB encoded.' }
+    } },
+    annotations: { destructiveHint: false, readOnlyHint: false, openWorldHint: false, idempotentHint: false }
+  },
+  {
+    name: 'agent_workflow_step',
+    description: 'Advance an active workflow. At a client stage, submit verdict and the required artifact or feedback. At a worker stage, call with only runId to execute that stage once. A failed worker attempt consumes one of three stage attempts.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['runId'], properties: {
+      runId: { type: 'string', minLength: 1, maxLength: 64, description: 'Run ID returned by agent_workflow_start.' },
+      verdict: { type: 'string', maxLength: 64, description: 'Client-stage decision shown in the current stage verdicts. Omit to use defaultVerdict. Rejected on worker stages.' },
+      artifact: { type: 'string', maxLength: 262144, description: 'Client-stage evidence or artifact. Required by brief, alignment, verification and integration stages. Rejected on worker stages.' },
+      feedback: { type: 'string', maxLength: 4000, description: 'Review or repair instruction. Required for every non-passing client verdict. Rejected on worker stages.' }
+    } },
+    annotations: { destructiveHint: false, readOnlyHint: false, openWorldHint: true, idempotentHint: false }
+  },
+  {
+    name: 'agent_workflow_status',
+    description: 'Inspect one workflow run or list recent runs. Returns stage, owner, allowed verdicts, attempts, artifact summaries and transition summaries. Does not send model requests.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {
+      runId: { type: 'string', maxLength: 64, description: 'Omit to list recent run summaries in this MCP process.' }
+    } },
+    annotations: { destructiveHint: false, readOnlyHint: true, openWorldHint: false, idempotentHint: true }
+  },
+  {
+    name: 'agent_workflow_cancel',
+    description: 'Cancel an idle workflow run. Use MCP notifications/cancelled to abort a worker call already in progress.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['runId'], properties: {
+      runId: { type: 'string', minLength: 1, maxLength: 64, description: 'Run ID to close without further model calls.' }
+    } },
+    annotations: { destructiveHint: false, readOnlyHint: false, openWorldHint: false, idempotentHint: true }
   }
 ];
 
@@ -47,6 +87,7 @@ catch (err) { console.error(err.message); process.exit(1); }
 
 const router = createRouter(config, shim);
 const reviewer = createReviewer({ run: router.run, deliver });
+const workflow = createWorkflow({ router, deliver });
 const active = new Map();
 const send = value => process.stdout.write(JSON.stringify(value) + '\n');
 
@@ -58,6 +99,10 @@ async function call(name, input, signal) {
   if (!tool || Object.keys(input).some(key => !Object.hasOwn(tool.inputSchema.properties, key)))
     throw Error('未知工具或参数。');
   if (name === 'agent_revise') return reviewer.revise(input.taskId, input.feedback, signal);
+  if (name === 'agent_workflow_start') { signal?.throwIfAborted(); return workflow.start(input); }
+  if (name === 'agent_workflow_step') return workflow.step(input.runId, input, signal);
+  if (name === 'agent_workflow_status') return workflow.status(input.runId);
+  if (name === 'agent_workflow_cancel') return workflow.cancel(input.runId);
   if (name === 'agent_status') {
     if ('live' in input && typeof input.live !== 'boolean') throw Error('live 必须是布尔值。');
     const status = { version, maxAttempts, ...router.status(input.profile), live: 'untested' };
