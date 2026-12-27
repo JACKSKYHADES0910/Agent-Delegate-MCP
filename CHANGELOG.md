@@ -15,7 +15,8 @@
 - All four final SVGs rendered at 1600×1360 or 1600×920 and were visually inspected. Every connector shaft is visible.
 - `node setup.mjs check` passed offline, `npm pack --dry-run` included 45 entries, and Windows PowerShell 5.1/7 parsing reported zero errors.
 - Formal Codex and profile configuration hashes remained unchanged.
-- CI, Release assets, and published installer verification are recorded on the v2.1.4 Release page.
+- GitHub Actions passed on Ubuntu/Windows and Node.js 22/24; the Release ZIP reran all 49 tests.
+- The published one-line installer upgraded the formal runtime to v2.1.4 without changing the profile, Codex config, or managed rules, and passed the offline seven-tool handshake.
 
 ## 2.1.3 — 2026-12-27
 
