@@ -30,7 +30,10 @@
 - `install.ps1` parsed with zero errors in Windows PowerShell 5.1 and PowerShell 7.7.
 - Formal Codex `config.toml` and `AGENTS.md` SHA-256 values remained unchanged after isolated tests.
 - All four final diagrams were rendered and inspected at 1200×1280 and 1500×820.
-- CI and published Release verification are recorded on the v2.1.2 Release page.
+- GitHub Actions passed on Ubuntu/Windows and Node.js 22/24.
+- Release ZIP, TGZ, installer, and checksums were built and verified; the ZIP reran all 49 tests.
+- The published one-line installer passed an isolated Windows PowerShell 5.1 install and upgraded the formal runtime to 2.1.2 without changing the existing profile, Codex config, or managed rules.
+- Formal runtime verification passed: offline handshake, real Harness arithmetic self-check, and a real `LICENSE` file delegation.
 
 ## 2.1.1 — 2026-12-27
 
