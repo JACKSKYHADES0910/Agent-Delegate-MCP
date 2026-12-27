@@ -1,0 +1,48 @@
+{
+  "name": "agent-delegate-mcp",
+  "version": "2.0.0",
+  "description": "Local stdio MCP server for delegating scoped tasks to DeepSeek Harness or OpenAI-compatible Chat Completions profiles.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP.git"
+  },
+  "homepage": "https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP#readme",
+  "bugs": {
+    "url": "https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "agent",
+    "delegation",
+    "deepseek",
+    "codex",
+    "claude-code",
+    "gemini-cli"
+  ],
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agent-delegate-mcp": "server.mjs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node setup.mjs check"
+  },
+  "files": [
+    "server.mjs",
+    "setup.mjs",
+    "lib/*.mjs",
+    "lib/worker.yml",
+    "Install.cmd",
+    "Uninstall.cmd",
+    "examples/config.example.json",
+    "docs/*.md",
+    "CHANGELOG.md",
+    "SECURITY.md"
+  ]
+}

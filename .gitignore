@@ -1,0 +1,15 @@
+.local/
+dist/
+node_modules/
+coverage/
+.env*
+*.log
+*.zip
+*.tgz
+config.json
+*.local.json
+*.pem
+*.key
+AGENTS.md
+.DS_Store
+Thumbs.db

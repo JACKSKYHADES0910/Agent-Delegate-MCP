@@ -1,0 +1,17 @@
+{
+  "defaultProfile": "desktop",
+  "profiles": {
+    "desktop": {
+      "type": "harness",
+      "model": "deepseek-flash",
+      "projects": []
+    },
+    "api": {
+      "type": "chat-completions",
+      "baseUrl": "https://api.deepseek.com",
+      "apiKeyEnv": "DEEPSEEK_API_KEY",
+      "model": "deepseek-flash",
+      "projects": []
+    }
+  }
+}
