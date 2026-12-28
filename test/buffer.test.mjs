@@ -262,3 +262,17 @@ test('retention never prunes unrelated Markdown documents', t => {
   store.finalize(sessionId, { summary: 'done' });
   assert.equal(readdirSync(dir).length, bufferLimits.maxReports + 2);
 });
+
+test('reports redact the supplied project spelling and the canonical path', t => {
+  const root = scratch(t, false);
+  const project = root + '/../project';
+  const store = createBufferStore();
+  const { sessionId } = open(store, project);
+  const report = store.finalize(sessionId, {
+    summary: 'alias ' + project + ' normalized ' + root.replaceAll('\\', '/')
+  });
+  const text = readFileSync(report.reportFile, 'utf8');
+  assert.match(text, /alias <project> normalized <project>/);
+  assert.equal(report.summary, 'alias <project> normalized <project>');
+  assert.doesNotMatch(text, /agent-delegate-buffer-/);
+});

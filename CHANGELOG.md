@@ -26,7 +26,7 @@
 - Pure grants preserve the call allowance. Doorbell notifications respect `logging/setLevel`. A shared plan may be supplied before the first Worker call.
 - Buffered drafts follow the session lifetime. Report failures preserve iterative data and can be retried. Cleanup checks project and session ownership.
 - Upgrade and uninstall use the file list for the installed marker. Release packages exclude ignored workspace files.
-- Privacy checks fail CI when Markdown contains personal paths, email addresses, phone numbers or credential patterns.
+- Reports redact both the supplied project path and its canonical spelling. Privacy checks fail CI when Markdown contains personal paths, email addresses, phone numbers or credential patterns.
 
 ### Deferred or blocked
 
@@ -37,8 +37,8 @@
 
 ### Verification
 
-- 105 local tests passed, including end-to-end MCP checks. Two concurrent live Harness jobs completed and notified the main agent. The offline handshake listed 16 tools.
-- Both PowerShell versions passed isolated upgrade, rule refresh and uninstall checks. The rehearsal ZIP passed all 105 tests after extraction. See [release verification](docs/releases/v2.2.0.md) for the CI and published package results.
+- 106 local tests passed, including end-to-end MCP checks. Two concurrent live Harness jobs completed and notified the main agent. The offline handshake listed 16 tools.
+- Both PowerShell versions passed isolated upgrade, rule refresh and uninstall checks. The ZIP was tested again after extraction. See [release verification](docs/releases/v2.2.0.md) for the CI and published package results.
 
 ## 2.1.4 — 2026-12-27
 
