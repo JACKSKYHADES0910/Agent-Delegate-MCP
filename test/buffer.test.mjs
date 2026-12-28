@@ -240,6 +240,19 @@ test('cleanup cannot follow a stale project path or delete an active session', t
   for (const { sessionId } of [own, foreign]) assert.equal(store.summary(sessionId).status, 'active');
 });
 
+test('a matching stale cleanup marker cannot delete another process active buffer', t => {
+  const project = scratch(t, false);
+  const owner = createBufferStore();
+  const { sessionId } = open(owner, project);
+  const root = join(project, '.agent-delegate');
+  const manifest = JSON.parse(readFileSync(join(root, 'buffer', sessionId, 'manifest.json')));
+  writeFileSync(join(root, 'cleanup', sessionId + '.json'), JSON.stringify({
+    sessionId, projectDigest: manifest.projectDigest, sessionCreatedAt: manifest.createdAt
+  }));
+  open(createBufferStore(), project);
+  assert.equal(owner.summary(sessionId).status, 'active');
+});
+
 test('failed plan publication cannot advance the revision or open the coding gate', t => {
   const project = scratch(t, false);
   const store = createBufferStore();
