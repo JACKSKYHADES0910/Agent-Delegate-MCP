@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { createBufferStore } from '../lib/buffer.mjs';
@@ -283,6 +283,46 @@ test('a lost wait gets one metadata reminder on expiry, without a second Worker 
   const [second] = (await manager.wait({ sessionId, timeoutMs: 0 })).events;
   manager.reply({ eventId: second.eventId, leaseId: second.leaseId, action: 'ack' });
   assert.equal(router.runs.length, 1);
+});
+
+test('a failed first checkpoint releases the job slot and its new directory before dispatch', t => {
+  const { project, manager, bufferStore, router } = harness(t);
+  const input = { project, goal: 'one', assignments: [{ task: 'sample' }] };
+  const write = bufferStore.checkpoint;
+  bufferStore.checkpoint = () => { throw Error('storage unavailable'); };
+  assert.throws(() => manager.start(input), /storage unavailable/);
+  assert.deepEqual(manager.status().sessions, []);
+  assert.equal(router.runs.length, 0);
+  assert.equal(bufferStore.list().length, 0);
+  assert.deepEqual(readdirSync(join(project, '.agent-delegate', 'buffer')), []);
+  bufferStore.checkpoint = write;
+  assert.equal(manager.start(input).started, true);
+});
+
+test('a failed multi-session wait returns undelivered leases to the queue and disk', async t => {
+  const { project, manager, bufferStore, router, doorbell } = harness(t);
+  const ids = ['one', 'two'].map(goal =>
+    manager.start({ project, goal, assignments: [{ task: goal }] }).sessionId);
+  await eventually(() => doorbell.list().length === 2);
+  const write = bufferStore.checkpoint;
+  let count = 0;
+  bufferStore.checkpoint = (id, state) => {
+    if (++count === 2) throw Error('storage unavailable');
+    write(id, state);
+  };
+  await assert.rejects(manager.wait({ timeoutMs: 0, leaseMs: 300000 }), /storage unavailable/);
+  bufferStore.checkpoint = write;
+  for (const id of ids) {
+    const file = join(project, '.agent-delegate', 'buffer', id, 'recovery.json');
+    const [saved] = JSON.parse(readFileSync(file, 'utf8')).state.events;
+    assert.equal(saved.status, 'pending');
+    assert.equal(saved.leaseCount, 0);
+    assert.equal(saved.leaseId, null);
+  }
+  const { events } = await manager.wait({ timeoutMs: 0 });
+  assert.equal(events.length, 2);
+  for (const event of events) manager.reply({ eventId: event.eventId, action: 'ack' });
+  assert.equal(router.runs.length, 2);
 });
 
 test('a failed decision checkpoint leaves the original event claimable without scheduling work', async t => {

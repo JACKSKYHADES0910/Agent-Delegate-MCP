@@ -134,6 +134,15 @@ test('buffered drafts share the session lifetime and leave no second copy in the
   assert.equal(existsSync(draft), false);
 });
 
+test('a failed workflow goal write leaves no active slot or runnable workflow', t => {
+  const { workflow, bufferStore, prompts } = bufferedHarness(t);
+  bufferStore.append = () => { throw Error('disk full'); };
+  assert.throws(() => workflow.start({ task: 'start' }), /disk full/);
+  assert.deepEqual(workflow.status().runs, []);
+  assert.deepEqual(prompts, []);
+  assert.equal(bufferStore.list().length, 0);
+});
+
 test('terminal report retries retain the correct state and latest client evidence', async t => {
   const { workflow, bufferStore, prompts } = bufferedHarness(t);
   const { runId } = workflow.start({ task: 'complete' });
@@ -148,14 +157,18 @@ test('terminal report retries retain the correct state and latest client evidenc
   await workflow.step(runId);
   await workflow.step(runId, { artifact: 'verified by client', feedback: 'feedback only' });
   const write = bufferStore.finalize;
+  bufferStore.checkpoint = () => { throw Error('terminal checkpoint unavailable'); };
   bufferStore.finalize = () => { throw Error('disk full'); };
   const pending = await workflow.step(runId, { artifact: 'integration evidence' });
+  assert.equal(pending.status, 'complete');
+  assert.match(pending.buffer.error, /disk full/);
   assert.equal(pending.buffer.finalized, false);
   assert.equal(bufferStore.list().length, 1);
   bufferStore.finalize = write;
   const saved = workflow.status(runId);
   assert.equal(saved.buffer.finalized, true);
   assert.equal(saved.buffer.report.status, 'completed');
+  assert.equal(workflow.status(runId).buffer.report.reportFile, saved.buffer.report.reportFile);
   assert.equal(saved.bufferError, undefined);
   const report = readFileSync(saved.buffer.report.reportFile, 'utf8');
   assert.match(report, /verified by client/);
