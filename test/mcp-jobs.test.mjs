@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createInterface } from 'node:readline';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -190,11 +190,16 @@ test('only one process takes over a disconnected running and queued batch withou
   await started.promise;
   await first.close();
   reply.resolve('too late');
-  const clients = [await connect(), await connect()];
+  const clients = [await connect(), await connect(), await connect(), await connect()];
   const results = await Promise.allSettled(clients.map(mcp => mcp.recover(sessionId)));
   assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
   const winner = results.findIndex(result => result.status === 'fulfilled');
   const session = results[winner].value;
+  for (const [index, client] of clients.entries()) {
+    if (index === winner) continue;
+    assert.deepEqual((await client.call('agent_job_status', {})).sessions, []);
+    await assert.rejects(client.recover(sessionId), /占用|运行/);
+  }
   assert.deepEqual(session.jobs.map(job => [job.status, job.rounds]), [['interrupted', 1], ['interrupted', 0]]);
   const mcp = clients[winner];
   const { events } = await mcp.call('agent_job_wait', { sessionId, timeoutMs: 0 });
@@ -205,7 +210,26 @@ test('only one process takes over a disconnected running and queued batch withou
     await mcp.call('agent_job_reply', { eventId, leaseId, action: 'takeover' });
   }
   await mcp.call('agent_work_finalize', { sessionId, summary: 'checked' });
+  assert.equal(existsSync(join(project, '.agent-delegate', 'buffer', sessionId)), false);
   assert.equal(calls(), 1);
+});
+
+test('an incomplete ownership claim fails closed until the recorded owner can be verified', async t => {
+  const { project, connect, calls } = await recoveryFixture(t, () => 'done');
+  const first = await connect();
+  const { runId } = await first.call('agent_workflow_start', { project, task: 'ownership' });
+  await first.close();
+  const dir = join(project, '.agent-delegate', 'buffer', runId);
+  const owner = readdirSync(dir).find(name => name.startsWith('owner-'));
+  const claim = join(dir, owner + '.1');
+  writeFileSync(claim, '', { flag: 'wx' });
+  const next = await connect();
+  await assert.rejects(next.recover(runId));
+  assert.deepEqual((await next.discover()).sessions, []);
+  assert.equal(readFileSync(claim, 'utf8'), '');
+  writeFileSync(claim, JSON.stringify({ pid: process.pid }));
+  await assert.rejects(next.recover(runId), /占用|运行/);
+  assert.equal(calls(), 0);
 });
 
 test('recovery refuses copied, altered or cross-profile buffers and preserves their evidence', async t => {

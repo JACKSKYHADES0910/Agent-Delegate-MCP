@@ -18,6 +18,7 @@
 
 - 首轮本地 13 个测试文件共 120 项通过，0 失败，0 跳过。使用隔离测试目录，安装测试使用临时配置。Harness 检测只检查本机依赖是否存在，真实 Desktop CLI 集成使用独立测试副本、模拟凭据和回环 SSE。Chat Completions 也使用回环服务。
 - 发布复审又复现了首次写入失败占用会话、跨会话领取失败锁住租约、终态快照失败跳过归档三类问题。修复后，任务和工作流初始化失败会撤销新会话，未交付的租约可立即重领，完成报告仍能生成或重试。相关 51 项回归测试通过。
+- [首次跨平台测试](https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/runs/52284473791)在 Windows 和 Node.js 22 上出现两个进程同时接管成功。改为独占创建同一序号的占用文件后，Windows 本机连续 20 轮四进程竞争均只有一个进程成功，其他进程没有登记任务，模拟请求次数保持为 1。未写完的占用记录会阻止接管，原始证据保留。
 - 重点复核了复制到另一项目、未参与的订阅、原订阅缺失、模型变化、恢复记录损坏、证据内容改变和恢复时清空授权。失败时保留证据。
 - `node setup.mjs check` 通过离线 stdio 握手。工具数保持 16。另执行 `node scripts/check-privacy.mjs` 及 `git diff --check`。隐私脚本覆盖仓库 Markdown，不能代替所有类型的敏感信息检查。
 - 复测入口为 `node --test`。关键用例在 `test/mcp-jobs.test.mjs`、`test/buffer.test.mjs`、`test/doorbell.test.mjs`、`test/jobs.test.mjs`、`test/bridge.test.mjs`、`test/api.test.mjs` 和 `test/workflow.test.mjs`。
