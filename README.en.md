@@ -21,6 +21,7 @@
   <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest"><img src="https://img.shields.io/github/v/release/JACKSKYHADES0910/Agent-Delegate-MCP?style=for-the-badge&logo=github&logoColor=white&label=release" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1c7c68?style=for-the-badge" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D22-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 22 or newer">
+  <a href="https://www.tensorblock.co/mcp/servers/github-jackskyhades0910-agent-delegate-mcp-826e635b"><img src="https://mcp-index.tensorblock.co/v1/servers/github-jackskyhades0910-agent-delegate-mcp-826e635b/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p align="center">
