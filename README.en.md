@@ -113,9 +113,15 @@ Color supports the labels without carrying meaning alone: blue marks the main ag
 
 `agent_job_start` accepts 1 to 8 assignments and immediately returns `sessionId` plus each `jobId`. One assignment is 1-to-1; multiple assignments form 1-to-N. Each assignment locks its profile, model, input snapshot and capability grants. Per-session `maxConcurrency` and a global concurrency cap bound simultaneous Worker calls.
 
-The server sends metadata-only doorbell notifications at `info` level by default. Clients can filter them with `logging/setLevel`. Host support determines whether a notification wakes the main agent. Check for events at natural breaks in the current task.
+By default the server sends metadata-only `info` notices for new events, recovered sessions, restored logging and expired leases awaiting a new claim. The host decides whether a notice wakes the main agent. Call `agent_job_wait` at checkpoints even if no notice arrived. Use `timeoutMs: 0` for an immediate poll. Return the current `eventId` and `leaseId` with `agent_job_reply`. Reclaim the event after expiry. A stale lease cannot commit a decision.
 
 Background work does not block the main agent. Questions, capability requests, results and failures become doorbell events. `agent_job_wait` long-polls with leased events and scores them using the main agent's `focus.interruptible`, `switchCost` and `costByKind`. It returns a generic score, reason codes and a `handleNow`, `handleAfterCheckpoint` or `queue` recommendation. The service only advises; the main agent decides whether to pause its current task. `eventId` resolution is idempotent, so duplicate or conflicting replies cannot wake a Worker twice.
+
+**Take over after a restart (unreleased)**
+
+1. Call `agent_work_buffer` with `action: "discover"` and the original trusted absolute `project`. Specify an original `profile` if the default did not participate.
+2. Select a returned `sessionId` and call `action: "recover"` with the same project and profile. Use `list` for the plan and evidence index, then `read` to inspect entries. The `workflow` field includes the stage, attempt counts and evidence references.
+3. Check `agent_job_status` and claim events. Recovered events allow `takeover` or `ack` for an existing result. Verify in-flight work first because it may already have been billed. Recovery never resends requests, restores grants or resumes a workflow. After review, the main agent calls `agent_work_finalize` to archive the session.
 
 ## Worker capabilities and Work Buffer
 
@@ -158,8 +164,8 @@ Rules that keep the workflow understandable:
 - Worker stages reject client-side verdicts and artifacts.
 - The route, model, task, and file snapshot are locked when a run starts.
 - A workflow in a trusted project lazily opens a Work Buffer and mirrors stage artifacts into it. Before leaving design review for Coding, `agent_plan_update` must create a non-empty plan.
-- Completion, cancellation and expiry write one concise report containing the plan before deleting iterative cache files. Active workflow state remains process-local and does not auto-resume after restart.
-- Workflow state lives in memory, expires after **24 hours**, and resets on restart.
+- Completion, cancellation and expiry write a concise report with the plan before clearing the cache. Runs expire after **24 hours**. Only buffered workflows save stage details for takeover.
+- Scope large patches to independently verifiable changes. Harness requests up to 8,192 tokens for reports and 32,768 for drafts and patches. An explicit `OUTPUT_LIMIT` discards partial output. `TIMEOUT` indicates a timeout. `INCOMPLETE` means the run did not confirm completion and the cause remains unknown.
 - QA handoff and DTS are intentionally outside this version.
 
 The complete state table, data structures, context diagram, sequence diagram, and data-flow diagram are in the [low-level design](docs/lld.md).
@@ -234,7 +240,7 @@ This section covers implementation and configuration. You do not need it to unde
 | `agent_job_reply` | Idempotently answer questions, approve/deny capabilities, accept/revise results, retry failures or take over. |
 | `agent_job_cancel` | Cancel one assignment or a whole session and close pending doorbell events. |
 | `agent_capability_catalog` | Return only the Skill/MCP/plugin descriptors explicitly declared in configuration. |
-| `agent_work_buffer` | List, read or append entries in the current session Work Buffer. |
+| `agent_work_buffer` | List, read or append entries, discover and take over unfinished sessions in a trusted project. |
 | `agent_plan_update` | Create or replace the plan table with ✅/⏳/🔄/👀/⚠️/❌/⏭️ statuses. |
 | `agent_work_finalize` | Write one concise report containing the plan, then remove iterative cache files. |
 
@@ -283,13 +289,14 @@ Client registration for Codex, Claude Code, Gemini CLI, and generic stdio client
 - [Roadmap and compatibility](docs/roadmap.md)
 - [Design guidelines](docs/design-guidelines.md)
 - [v2.2.0 requirements and release checklist](docs/releases/v2.2.0.md)
+- [Restart, doorbell and long-task verification (unreleased, in Chinese)](docs/audit-recovery.md)
 - [2.1 audit and verification](docs/audit-v2.1.md)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ### Current limits
 
 - Profile selection is explicit. Automatic priority or quota fallback is not enabled.
-- Async jobs, doorbell events, active Work Buffer indexes and workflow state are process-local. Buffer files remain in the project until cleanup, but unfinished jobs do not auto-resume after an MCP restart.
+- Takeover requires an unexpired local record written by this build, the original OS user and project, and continued authorization for every original profile and model. Older caches are left for manual review. Unbuffered workflows and synchronous revisions remain process-local.
 - A workflow run still locks one worker profile. A 1-to-N async session may lock a different profile and model for each assignment.
 - Workers never execute Skills, MCP or plugins directly. Every capability is mediated by the main agent.
 - The Harness adapter targets Windows DeepSeek Harness Desktop.

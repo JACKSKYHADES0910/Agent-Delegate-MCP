@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added explicit project-scoped takeover for interrupted jobs and buffered workflows. Recovery preserves evidence and outstanding decisions without resuming paid calls or grants.
+- Added lease IDs, metadata reminders and persisted decision receipts. Cleanup retries require a matching terminal record and report.
+- Distinguished model output limits, truncation, response size, timeout and incomplete Harness runs. Explicit limits prevent repeating the same oversized request.
+
 ## 2.2.0 — 2026-12-28
 
 ### Added

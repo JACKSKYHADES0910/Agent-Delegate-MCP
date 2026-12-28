@@ -1,4 +1,4 @@
-# Agent Delegate MCP 2.2.0 低层设计
+# Agent Delegate MCP 低层设计（基于 2.2.0 的未发布改动）
 
 本文面向维护者与高级用户，说明 v2.2.0 的工具接口、业务流、数据结构、异步 Doorbell、主 Agent 中介能力、Work Buffer、九阶段工作流和安全边界。实现必须以本文定义的权限、输入快照、路由锁定与终态清理规则为准。
 
@@ -20,7 +20,7 @@ v2.2.0 提供三条并行协作路径：
 - 所有发给模型的材料都经过显式项目授权、UTF-8、路径、链接、凭据模式和 768 KiB 输入上限检查。
 - 服务不监听网络端口。所有外部模型调用都由当前锁定 profile 的适配器发起。
 - 密钥只从环境变量读取，不进入配置字段、Buffer、事件 payload、报告、日志或工具响应。
-- Job Session、Doorbell、能力授权计数、Review 与工作流运行状态都只在当前 MCP 进程内存中维护。Buffer 文件在当前进程存活期间落盘供上下文压缩后读取，但当前版本不提供跨进程 Job/Buffer 恢复。
+- Job 和启用 Buffer 的工作流在项目目录写入本地接管记录。可执行请求、原始材料快照、能力授权、同步 Review 仍只存在于原进程。恢复入口只支持主 Agent 核对、接管和归档。
 
 ## 2. 系统上下文
 
@@ -76,7 +76,7 @@ flowchart LR
 | `agent_job_start` | `goal`、`project`、`assignments`、`title?`、`maxConcurrency?`、`maxRounds?` | 事务式校验 1 至 8 个 assignment，打开共享 Work Buffer，立即返回 `sessionId` 和 `jobId`，后台按并发上限执行。 |
 | `agent_job_status` | `sessionId?`、`jobId?` | 不等待、不调用模型。返回 Job 状态、attempt/round、route、授权、pending events、Buffer/计划摘要。两者均省略时返回最近 Session。 |
 | `agent_job_wait` | `sessionId?`、`jobId?`、`kinds?`、`timeoutMs?`、`leaseMs?`、`focus?` | Doorbell 长轮询。领取事件租约、计算通用优先级并返回 `handleNow`、`handleAfterCheckpoint` 或 `queue` 建议。 |
-| `agent_job_reply` | `eventId`、`action`、`content?`、`grant?` | 幂等解决一个 Doorbell 事件，按事件类型批准、拒绝、回复、反馈、重试或接管，并可按约束恢复对应 Worker 回合。 |
+| `agent_job_reply` | `eventId`、`leaseId?`、`action`、`content?`、`grant?` | 首次交付兼容旧客户端。重领后必须附当前租约。恢复会话只允许接管或确认结果。 |
 | `agent_job_cancel` | `sessionId?`、`jobId?`、`reason?` | 中止一个 assignment 或 Session 中所有活动 assignment，关闭 pending events，保留 Buffer 直到显式 finalize。 |
 
 `agent_job_start.assignments[]` 支持 `id?`、`task`、`profile?`、`files?`、`mode?`、`capabilityIds?`。`mode` 默认 `report`。
@@ -86,7 +86,7 @@ flowchart LR
 | 工具 | 参数 | 行为与返回 |
 | --- | --- | --- |
 | `agent_capability_catalog` | 无 | 返回配置中显式声明的能力描述符和固定的 `defaultWorkerCapabilities: []`。不扫描本机目录。 |
-| `agent_work_buffer` | `action` 为 `list`、`read` 或 `append`，`sessionId`、`entryId?`、条目字段 | 列出/读取 Buffer，或由主 Agent 追加条目。`read` 对超过 8,000 字符的 entry 返回 2,000 字符预览、digest、字节数与相对路径。 |
+| `agent_work_buffer` | `list/read/append` 需要 `sessionId`。`discover/recover` 需要 `project`，可传 `profile`，恢复时还需要 `sessionId` | 列出、读取、追加证据或显式接管。`read` 对超过 8,000 字符的 entry 返回 2,000 字符预览、digest、字节数与相对路径。 |
 | `agent_plan_update` | `sessionId`、`items`、`title?`、`expectedRevision?` | 主 Agent 写入完整计划表，递增 revision，并写 `plan.json`/`plan.md`。 |
 | `agent_work_finalize` | `sessionId`、`summary`、`status?`、`completed?`、`verification?`、`risks?` | 为异步 Job Session 写精炼报告并清理迭代 Buffer。`status` 仅支持 `completed`、`cancelled`、`failed`。buffered workflow 在终态自动执行同一机制。 |
 
@@ -157,7 +157,8 @@ flowchart TD
 - 事件状态为 `pending → claimed → resolved`，另有 `cancelled` 与 `expired`。每个事件有单调 `sequence`、创建/更新时间、可选 `deadlineAt/expiresAt`、`payload` 与 `cancelReason`。
 - `agent_job_wait` 只领取匹配 `sessionId/jobId/kinds` 的 `pending` 事件。领取时置为 `claimed` 并设置 `leaseExpiresAt`。租约到期后自动回到 `pending`，可被下一次 wait 重新领取。
 - wait 支持长轮询。无事件时不轮询忙等，而是在新事件、租约到期或 timeout 时重新检查。MCP `notifications/cancelled` 可中止当前 wait。
-- `agent_job_reply` 在当前进程内原子解决 `pending` 或 `claimed` 事件。事件解决后 lease 清空。重复相同 `eventId + action + content + grant` 返回 `duplicate: true`；相同 event 的不同决定被拒绝；已取消或过期事件不能晚到解决。
+- 每次领取生成新的 `leaseId`。未领取过的事件或首次领取可兼容无租约编号的旧调用。过期后必须重新领取，并回传最新编号。状态摘要只展示到期时间。重复通知不代表新事件。
+- `agent_job_reply` 校验租约后，先把决定摘要、能力审计与 Job 的下一状态原子写入同一恢复记录，再提交内存变更、扣减授权并调度。写入失败保留事件。回执仍在时，重复相同 `eventId + action + content + grant` 返回 `duplicate: true`。冲突、过期和已清理的 ID 均不能触发新调用。
 - 服务自身不调用外部插件，因此不能替主 Agent 保证外部系统副作用恰好一次。主 Agent 若执行有副作用的 MCP/插件，应使用 `eventId` 作为自己的幂等控制键。
 
 ### 5.2 评分模型
@@ -186,6 +187,8 @@ Doorbell 不以固定业务 `kind` 判断紧急程度。`scoreEvent` 使用以�
 ### 5.3 通知机制
 
 MCP server 在 `initialize` 中声明 `logging` 能力。新 Doorbell 默认发送 `info` 级 `notifications/message`。客户端可用 `logging/setLevel` 调整阈值。通知只携带事件定位、类型、blocking 和时间等元数据，不包含 Worker 正文。关闭通知或通知丢失均不影响正确性，主 Agent 通过 `agent_job_wait` / `agent_job_status` 获取权威状态。
+
+恢复会话及日志阈值重新允许 `info` 时，服务对未决事件补发提示。租约到期仍无人重领时补发一次。通知不会延长租约或调用模型。宿主是否调度主 Agent 由宿主决定。
 
 ## 6. 主 Agent 中介能力
 
@@ -259,6 +262,8 @@ Buffer 只能位于当前 profile 已授权的项目根目录下，采用惰性�
   .gitignore                         # *
   buffer/<sessionId>/
     manifest.json
+    owner-<pid>-<uuid>               # 唯一进程占用标记
+    recovery.json                    # 最后一次成功的原子状态记录，最多 2 MiB
     plan.json
     plan.md
     entries/NNNNNN-<entryId>.json
@@ -338,7 +343,11 @@ Async Job 的 `agent_work_finalize` 在 `status=completed` 时拒绝任何 queue
 
 ### 7.6 进程与恢复边界
 
-当前 `BufferStore` 在内存中维护活动 session 句柄，磁盘文件支持上下文压缩后的再次读取、计划更新、报告与清理。MCP 进程重启后不会从磁盘自动重建 Job、Doorbell 或 Buffer 会话，原任务不能继续。正常关闭时 `jobs.shutdown()` 会中止在途 Worker 并标记 `interrupted`，不会自动生成 Job 报告；进行中的 Workflow 也没有跨进程恢复钩子，未经过 complete/cancel/expiry 的 Buffer 目录会保留。异常退出可能留下未清理的活动 Buffer 目录或 cleanup 标记，当前版本不自动恢复，后续持久化机制需要同时定义 Job 状态、授权、事件和恢复完整性。
+1. `discover` 只读指定的可信项目。版本 2 的 manifest 绑定规范项目路径摘要、本机用户与主机摘要、原订阅和模型。当前选择的订阅必须参与原任务，所有原订阅仍需授权同一项目，模型也必须一致。过期、已有报告、旧版、损坏或归属不明的记录不接管，不自动清理。
+2. `recover` 检查计划修订、条目内容摘要、顺序、配额、任务与事件归属。只在原进程明确不存在时，以重命名原唯一占用标记的方式争取独占权。PID 被复用或无法判定存活时保守拒绝。摘要用于检测意外损坏，依赖可信项目的文件系统权限。
+3. 恢复后沿用原会话和事件 ID，保留未过期租约。运行中或排队的 Job 标为 `interrupted` 并生成不可重试的接管事件。恢复会话不进入调度器，能力列表为空。用 `agent_job_status` 查看状态，`agent_job_wait` 领取，`agent_job_reply` 仅允许 `takeover` 和结果 `ack`。
+4. 工作流保存阶段、尝试次数及当前产物对应的 Buffer 条目 ID。断线中止在途调用并保留证据，显式取消仍走取消流程。恢复详情通过 `workflow` 返回，原 `runId` 用作 `sessionId`，不能用旧 run 继续执行。主 Agent 核对证据后用 `agent_work_finalize` 归档。
+5. 各文件分开原子替换。崩溃后若条目或计划先落盘，按已验证的实际内容重建计数和修订号。状态以最近成功写入的恢复记录为准，不推断上游是否计费。若状态写入失败，检查 `checkpointError` 或调用错误并保留原进程。清理重试必须核对终态 manifest、对应报告及摘要，遇到未知文件保留缓存。
 
 ## 8. 九阶段开发工作流
 
@@ -544,10 +553,10 @@ flowchart TD
 | `TaskSnapshot` | `head/materials/bytes/count` | 启动后不可变。续轮只追加受控上下文，不重读材料。 |
 | `JobSession` | `sessionId/title/goal/project/status/jobs/maxConcurrency/maxRounds/running/capabilityAudit/createdAt/updatedAt/expiresAt` | 1 个或 N 个 Job 的父容器。`status` 为 active、finalizing、completed、cancelled、failed 或 interrupted。 |
 | `AsyncJob` | `jobId/assignmentId/sessionId/task/route/grants/attempt/rounds/status/reviewState/usage/elapsedMs/pendingEventId/pendingRequest/result/failure` | 每 assignment 一份。`status` 为 queued、running、waiting、completed、failed、blocked、cancelled 或 interrupted。 |
-| `DoorbellEvent` | `eventId/sessionId/jobId/assignmentId/kind/blocking/deadlineAt/expiresAt/replyCostHint/payload/status/sequence/leaseExpiresAt/resolutionAction/resolutionDigest` | `status` 为 pending、claimed、resolved、cancelled 或 expired。 |
+| `DoorbellEvent` | `eventId/sessionId/jobId/assignmentId/kind/blocking/deadlineAt/expiresAt/replyCostHint/payload/status/sequence/leaseId/leaseCount/leaseExpiresAt/resolutionAction/resolutionDigest` | `status` 为 pending、claimed、resolved、cancelled 或 expired。 |
 | `CapabilityDescriptor` | `id/kind/label/description/maxCalls` | 只描述能力，不含可执行命令、路径、URL 或凭据。 |
 | `GrantState` | descriptor、`usedCalls`、`remainingCalls` | 每个 assignment 独立维护，最多 32 项。 |
-| `BufferManifest` | `schemaVersion/sessionId/title/projectDigest/status/createdAt/updatedAt/expiresAt/bytes/pinnedBytes/entryCount/nextSeq/planRevision` | 报告不保存真实项目绝对路径，只保存 digest。 |
+| `BufferManifest` | `schemaVersion/sessionId/title/projectDigest/identity/routes/status/createdAt/updatedAt/expiresAt/bytes/pinnedBytes/entryCount/nextSeq/planRevision` | 身份与项目只存摘要。终态增加 `reportStamp` 和 `reportDigest`。 |
 | `BufferEntry` | `id/sequence/assignmentId/kind/actor/visibility/title/summary/content/digest/bytes/pinned/refs/createdAt` | 正文只在磁盘；公开列表不返回正文。 |
 | `Plan` | `sessionId/revision/title/items/updatedAt`；item：`id/title/owner/acceptance/status/assignmentIds/evidenceRefs/note` | 主 Agent 独占写，带 expectedRevision。 |
 | `FinalReport` | `sessionId/status/summary/reportFile/relativeReportPath/reportBytes/reportDigest/cleanupPending/entriesRemoved/planItems` | `reportFile` 为本地绝对路径，报告正文内只保留相对信息与脱敏占位符。 |
@@ -563,9 +572,10 @@ flowchart TD
 - 控制协议错误、输出超限、Provider 失败或回合耗尽是 `failed` 路径，不自动切换订阅。主 Agent 可在次数允许时 `retry`，或 `takeover`。
 - 取消运行中 Job 时先置 cancelled 再 abort，晚到的模型结果被丢弃。取消等待事件时事件置 cancelled，晚到 reply 被拒绝。
 - 已解决事件在下一次 prune/容量清理时按默认 5 分钟阈值回收。相同决定重放是幂等读取，不同决定重放报冲突。租约过期仅允许重领，不改变事件内容。
-- 工作流 Worker 信号取消会写 cancelled 报告并清理 Buffer。异步会话使用 `agent_work_finalize` 显式收尾。后台每分钟检查过期的会话，过期后中止在途 Worker 并关闭待处理事件。
+- 工作流 Worker 显式取消会写 cancelled 报告并清理 Buffer。连接关闭保留接管记录。异步会话使用 `agent_work_finalize` 显式收尾。后台每分钟检查过期的会话，过期后中止在途 Worker 并关闭待处理事件。
 - 报告清理采用先写后删。删除失败留 cleanup marker；报告写入失败不删除原 Buffer。
-- 没有自动进程恢复。进程退出后不重建 Session、Job、Doorbell、Workflow 或能力计数。后续持久化实现需为 Job 状态、事件租约、授权计数和恢复幂等提供同一事务边界。
+- 进程退出后只做显式本地接管，见 7.6。计费不明的请求不重放。
+- Harness 的 `max-tokens` 和 Chat 的 `length` 归入 `OUTPUT_LIMIT`。区分输出截断、4 MiB 响应上限、超时、会话不符、退出异常和未知结束原因。明确触顶时拒绝原样重试，保留已知用量，丢弃不完整输出。
 
 ## 13. 安装、发布与隐私检查
 

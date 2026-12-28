@@ -113,9 +113,15 @@ irm $u | iex
 
 `agent_job_start` 接收 1 至 8 个 assignments，立即返回 `sessionId` 与各 `jobId`。一个 assignment 是 1 对 1，多个 assignment 是 1 对 N；每个 assignment 分别锁定订阅、模型、输入快照与能力权限，调度器同时执行的数量受 `maxConcurrency` 和全局并发上限约束。
 
-默认发送 `info` 级门铃通知，客户端可通过 `logging/setLevel` 筛选。通知不含结果正文。客户端能否主动唤醒主 Agent 取决于宿主实现，主 Agent 可在工作间隙检查事件。
+默认发送 `info` 级门铃通知。新事件、恢复会话、重新开启通知和租约到期仍无人领取时，服务会发送不含正文的提示。宿主决定能否唤醒主 Agent。即使没看到通知，也应在工作间隙用 `agent_job_wait` 查收，传 `timeoutMs: 0` 可立即返回。用 `agent_job_reply` 回传本次领取的 `eventId` 和 `leaseId`。租约到期后需重新领取，旧租约无法提交决定。
 
 后台任务不会阻塞主 Agent。Worker 需要提问、申请能力、返回结果或失败时，会在 Doorbell 队列生成事件。`agent_job_wait` 使用长轮询领取事件租约，并结合主 Agent 声明的 `focus.interruptible`、`switchCost` 与 `costByKind` 返回通用评分、原因码及 `handleNow`、`handleAfterCheckpoint`、`queue` 建议。服务只给建议，是否暂停当前工作由主 Agent 决定。事件可通过 `eventId` 幂等解决，重复或冲突的回复不会再次唤醒 Worker。
+
+**重启后接管（未发布版本）**
+
+1. 对原可信项目调用 `agent_work_buffer`，传 `action: "discover"` 和绝对路径 `project`。默认订阅不在原任务中时，指定原 `profile`。
+2. 选择返回的 `sessionId`，用相同项目与订阅调用 `action: "recover"`。再用 `list` 查看计划和证据索引，用 `read` 核对条目。工作流的阶段、尝试次数和证据引用在 `workflow` 中。
+3. 用 `agent_job_status` 检查状态，按租约领取事件。恢复后只能接管（`takeover`）或确认已有结果（`ack`）。在途请求可能已计费，请先核对。服务不会重发请求、恢复授权或继续旧工作流。主 Agent 完成核验后调用 `agent_work_finalize` 归档。
 
 ## Worker 权限与 Work Buffer
 
@@ -158,8 +164,8 @@ Worker 默认没有任何 Skill、MCP、插件或工具权限。主 Agent 可以
 - Worker 阶段拒绝客户端提交判定或证据。
 - run 启动时锁定订阅、模型、任务与文件快照。
 - 可信项目中的工作流会惰性打开 Work Buffer，并把阶段产物同步到缓存；文档评审通过、进入 Coding 前必须先用 `agent_plan_update` 建立非空计划表。
-- 工作流完成、取消或过期时先生成含计划表的精炼记录，再清理迭代缓存；后台状态仍在当前进程内，重启不会自动续跑未完成 run。
-- 工作流状态保存在当前进程内存中，**24 小时**后过期，重启后清零。
+- 工作流完成、取消或过期时先生成含计划的记录，再清理迭代缓存。运行期限为 **24 小时**。只有启用了 Work Buffer 的工作流才保存接管所需的阶段信息。
+- 大补丁建议按独立验收项缩小范围。Harness 默认报告上限为 8,192 tokens，草稿与补丁为 32,768 tokens。明确触顶会报 `OUTPUT_LIMIT` 并丢弃残缺结果。`TIMEOUT` 表示超时，`INCOMPLETE` 表示未确认正常结束，具体原因仍需核对。
 - 上库转测与 DTS 暂时不在本版范围内。
 
 完整转换表、数据结构、上下文图、顺序图和数据流图见 [低层设计 LLD](docs/lld.md)。
@@ -234,7 +240,7 @@ Worker 默认没有任何 Skill、MCP、插件或工具权限。主 Agent 可以
 | `agent_job_reply` | 幂等回复问题、审批/拒绝能力、验收/返工结果、重试失败或接管。 |
 | `agent_job_cancel` | 取消单个 assignment 或整个 Session，并关闭待处理 Doorbell。 |
 | `agent_capability_catalog` | 只读返回配置中显式登记的 Skill/MCP/插件描述符。 |
-| `agent_work_buffer` | 查看、读取或追加当前 Session 的 Work Buffer 条目。 |
+| `agent_work_buffer` | 查看、读取或追加条目，按可信项目发现并接管未完成的会话。 |
 | `agent_plan_update` | 创建或替换带 ✅/⏳/🔄/👀/⚠️/❌/⏭️ 状态的计划表。 |
 | `agent_work_finalize` | 写入含计划表的精炼记录，然后清理迭代缓存。 |
 
@@ -283,13 +289,14 @@ Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端�
 - [路线图与兼容策略](docs/roadmap.md)
 - [设计规范](docs/design-guidelines.md)
 - [v2.2.0 需求与发布验收清单](docs/releases/v2.2.0.md)
+- [重启接管、Doorbell 与长任务验收（未发布）](docs/audit-recovery.md)
 - [2.1 审核与验证记录](docs/audit-v2.1.md)
 - [安全说明](SECURITY.md) · [变更日志](CHANGELOG.md)
 
 ### 当前边界
 
 - 订阅选择保持显式，不自动按优先级或额度切换。
-- 异步 Job、Doorbell、活跃 Work Buffer 索引与工作流状态保存在当前 MCP 进程；Buffer 文件会留在项目内直到完成清理，但 MCP 重启后不会自动续跑未完成 Job。
+- 重启接管仅适用于此版本新写入的、未过期的本机记录。需要原系统用户、原项目及全部原订阅和模型仍获授权。旧版缓存保留供人工检查。无 Buffer 的工作流和同步返工仍只在原进程有效。
 - 一个工作流 run 仍锁定一个 Worker 订阅；1 对 N 异步 Session 可为每个 assignment 分别锁定订阅和模型。
 - Worker 不会直接执行 Skill、MCP 或插件，所有能力都经主 Agent 中介。
 - Harness 适配器面向 Windows DeepSeek Harness Desktop。

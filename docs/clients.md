@@ -146,7 +146,7 @@ API 密钥不要写进这个 JSON。若客户端不继承父进程环境，使�
 | `agent_job_reply` | 幂等回复、批准/拒绝能力、反馈、重试或接管。 |
 | `agent_job_cancel` | 取消单个 assignment 或整个 session。 |
 | `agent_capability_catalog` | 查看配置中显式声明的 Skill/MCP/plugin 描述符；不扫描本机。 |
-| `agent_work_buffer` | 列出、读取或向项目内 Work Buffer 追加结构化迭代条目。 |
+| `agent_work_buffer` | 列出、读取或追加条目，按可信项目发现并接管未完成会话。 |
 | `agent_plan_update` | 写入带状态图标和验收条件的主 Agent 计划表。 |
 | `agent_work_finalize` | 生成用户可读最终记录并清理迭代 Work Buffer。 |
 
@@ -174,7 +174,11 @@ MCP 协议支持 `2025-11-25`、`2025-06-18`、`2025-03-26`、`2024-11-05`。工
 }
 ```
 
-通知不包含 Worker 正文、文件内容或能力参数。多数客户端不会让模型在生成过程中被该通知强制打断，因此它只用于界面提醒。主 Agent 应在自然检查点调用 `agent_job_wait`；事件租约和 `agent_job_reply` 的幂等摘要才是可靠协调机制。
+通知不包含 Worker 正文、文件内容、租约编号或能力参数。宿主决定是否唤醒主 Agent。可把 `agent_job_wait` 的 `timeoutMs` 设为 0，在每个工作检查点和收尾前查收，也可长轮询。超时只表示本次没有可领取的事件，用 `agent_job_status` 区分仍在执行和已被领取。
+
+重新允许 `info`、接管旧会话或租约到期仍无人领取时会再次提醒。用 `eventId` 去重，并把本次领取的 `leaseId` 交给 `agent_job_reply`。租约过期后必须重领。外部工具操作仍由主 Agent 核对执行记录，不能因收到重复提醒再次执行。
+
+未发布的本地版本支持在新连接上显式接管。先调用 `agent_work_buffer` 的 `discover` 和 `recover`，再查状态和处理事件。参数与限制见[配置说明](configuration.md#重启后接管)。
 
 ## 异步使用示例
 

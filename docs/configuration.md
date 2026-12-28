@@ -245,7 +245,7 @@ Worker 默认有 0 项能力，只接收任务和显式文件，不具有文件�
 | `job_result` | `ack`、`feedback` 或 `takeover` |
 | `job_failed` | `retry` 或 `takeover` |
 
-主 Agent 调用 `agent_job_wait` 长轮询，默认 15 秒、最大 60 秒。事件领取使用 30 秒默认租约；租约过期后可重新领取。`agent_job_reply` 以 `eventId` 为幂等键，同一动作与内容摘要重复提交返回已有结果，不同决定会被拒绝。
+主 Agent 调用 `agent_job_wait` 长轮询，默认 15 秒、最大 60 秒。事件领取使用 30 秒默认租约。用 `agent_job_reply` 回传 `eventId` 和当前 `leaseId`。首次领取兼容省略租约编号。过期后必须重领并回传新编号。回执仍在时重复相同决定返回已有结果，冲突决定被拒绝。
 
 `focus` 描述主 Agent 当前工作状态：
 
@@ -265,6 +265,8 @@ Worker 默认有 0 项能力，只接收任务和显式文件，不具有文件�
 <project>/.agent-delegate/
   buffer/<sessionId>/
     manifest.json
+    recovery.json
+    owner-<pid>-<uuid>
     plan.json
     plan.md
     entries/
@@ -301,7 +303,21 @@ Worker 默认有 0 项能力，只接收任务和显式文件，不具有文件�
 
 启用 Buffer 的九阶段工作流在 `design_review` 通过并准备进入 `coding` 前，必须已有非空计划表；工作流完成、空闲取消或 MCP 取消通知中止在途 Worker 时，都会自动生成最终记录并清理迭代缓存。异步会话先对结果验收或接管，再调用 `agent_work_finalize` 提供简短总结、完成项、验证结果与风险。服务把计划表、Worker 状态和能力授权摘要合并为一份记录，原子写入成功后才删除 `buffer/<sessionId>`。报告写入失败时 Buffer 保持完整并抛出错误；报告已落盘但删除会话失败时返回 `cleanupPending`。
 
-后台 job、doorbell 租约与活跃 session 索引保存在当前 MCP 进程内存中。MCP 进程重启后不会自动恢复或重新计费运行中的 job；已写入 `.agent-delegate` 的本机文件仍保留在原处，不会被 Git 跟踪。
+### 重启后接管
+
+本地未发布版本只接管本机同一用户、同一项目内尚未过期的新记录。以下是 `agent_work_buffer` 的参数示例，路径与 ID 均为示例值。默认订阅未参与时，两个请求都要指定同一个原 `profile`。
+
+```json
+{"action":"discover","project":"C:/example/project"}
+```
+
+```json
+{"action":"recover","project":"C:/example/project","sessionId":"example-id"}
+```
+
+使用发现结果中的真实 ID。恢复要求旧进程已退出，原任务各订阅仍允许访问该项目、模型保持一致。无法确定原进程已退出时应保留目录。不要手工改占用标记。旧版缓存缺少授权与事件记录，留在原地供人工核对。
+
+接管后可用 `agent_job_status` 查状态、用 `agent_work_buffer` 的 `list/read` 查计划与证据，并处理待决事件。恢复的事件只允许 `takeover`，已有结果还可以 `ack`。原工作流阶段见返回值的 `workflow`，不能继续调用 Worker。主 Agent 核验完毕后用 `agent_work_finalize` 归档。
 
 ## 选择订阅与兼容入口
 
@@ -347,5 +363,7 @@ node scripts/check-privacy.mjs
 | `仍有 Worker 正在运行或等待 Doorbell` | 先完成、取消或接管所有 assignment，再调用 `agent_work_finalize`。 |
 | `当前阶段必须提交非空 artifact` | 按 `agent_workflow_step` 返回的阶段说明提交证据。 |
 | `进入 Coding 前...计划表` | 调用 `agent_plan_update` 写入非空计划项后再提交 `design_review` 的 `pass`。 |
-| `工作流已过期、不存在` | 工作流与活跃异步会话都只保存在当前 MCP 进程；重启或到期后需重新建立。 |
+| `工作流已过期、不存在` | 重启后用 `discover` 查看可接管的 Buffer。无 Buffer 的工作流和已过期的记录不能恢复。 |
+| `OUTPUT_LIMIT`、`OUTPUT_TRUNCATED`、`RESPONSE_TOO_LARGE` | 分别表示模型长度限制、明确截断、响应超过 4 MiB。丢弃残缺内容，主 Agent 接管并按独立验收项缩小范围。 |
+| `TIMEOUT`、`INCOMPLETE` | 前者表示超时，普通请求默认 360 秒。后者表示 Harness 未确认完成且原因未识别。不能据此认定触顶或未计费。 |
 | 文件路径或凭据被拒绝 | 检查项目授权、路径别名、UTF-8、隐藏分量与疑似凭据内容。 |
