@@ -12,9 +12,9 @@
 
 <h1 align="center">Agent Delegate MCP</h1>
 
-<p align="center"><strong>把边界明确、容易消耗主上下文的工作交给可替换 Worker，节省主 Agent Token，让有限的订阅额度更耐用，同时把决策、文件修改、测试与验收留在主 Agent 手里。</strong></p>
+<p align="center"><strong>让 Codex、Claude Code 或 Gemini CLI 把代码审查、测试用例设计和补丁草拟交给 DeepSeek，减少主 Agent 的 Token 消耗。</strong></p>
 
-<p align="center">一个本地 stdio MCP 协作枢纽，提供异步 1-to-N 调度、Doorbell、主 Agent 中介能力、项目内 Work Buffer 与可见的九阶段开发流程。</p>
+<p align="center">本地 MCP Server 支持 DeepSeek Harness 和兼容 OpenAI Chat Completions 的 API。多个 Worker 可以并行工作，主 Agent 负责改文件、跑测试和验收。</p>
 
 <p align="center">
   <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml"><img src="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main&style=for-the-badge" alt="测试"></a>
@@ -34,18 +34,29 @@
 
 ## 一行安装
 
-**安装前准备**
-
-- 安装 **Node.js 22 或更高版本**。
-- 已登录的 **DeepSeek Harness Desktop**，**或者**设置环境变量 `DEEPSEEK_API_KEY`。
-- 在希望 Worker 读取的项目目录中运行命令。
+在 Windows 上安装主 Agent（如 **Codex**）和 [Node.js 22+](https://nodejs.org/zh-cn/download)。按下表选好一种 Worker，再在项目目录打开 PowerShell，运行这条命令。
 
 ```powershell
 irm https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest/download/install.ps1 | iex
 ```
 
+**第一次用？先选一个接收任务的 Worker。**
+
+| 接入方式 | 安装前准备 |
+| --- | --- |
+| [DeepSeek Harness 桌面端](https://www.deepseek.com/download/) | 登录账号，在应用菜单里安装 `dsh` 命令。无需另配 API Key。 |
+| [DeepSeek API](https://api-docs.deepseek.com/zh-cn/) | 将 API Key 存入 Windows 用户环境变量 `DEEPSEEK_API_KEY`，重新打开 PowerShell。无需安装 Harness。 |
+
+**平时只需打开主 Agent。** MCP 会按需启动 `dsh`，不用一直开着 Harness 窗口。使用 [Kimi 等兼容 API](docs/configuration.md#多订阅与能力目录示例) 需手动配置，无需打开 Kimi Code。
+
+重启 Codex，在新对话里试一句。离线检查不调用模型，实际委派可能计费。
+
+> 先用 `agent_status` 离线检查。就绪后用 `agent_delegate` 让 Worker 为“只接受 1 到 100 的整数”设计边界测试，不传文件。请核对结果。
+
+安装器只自动注册 Codex。Claude Code 和 Gemini CLI 请按[客户端说明](docs/clients.md)注册。
+
 <details>
-<summary>窄屏终端可用：同一条 PowerShell 命令的短行写法</summary>
+<summary>窄屏终端的短行命令与安装步骤</summary>
 
 ```powershell
 $u = (
@@ -57,18 +68,15 @@ $u = (
 irm $u | iex
 ```
 
-两种写法执行同一个安装器。主入口仍是一条命令。
-</details>
-
-安装器的每一步都能看见：
+两种写法使用同一安装器。安装器保留已有订阅配置，不调用收费模型。
 
 1. 下载当前 Release 的源码 ZIP 和 `SHA256SUMS.txt`。
 2. 解压前校验 SHA-256。
 3. 检测 Harness 与 API，自动生成 `desktop`、`api` 或 `multi` 配置。
-4. 安装并注册 Codex，再执行离线 MCP 握手。
+4. 将 MCP 服务注册到 Codex，再执行离线握手。
 5. 任一步失败时回滚本次新建文件，成功后清理临时目录。
 
-安装器只自动注册 Codex，保留已有订阅配置，不调用收费模型。安装后重启 Codex。Claude Code 和 Gemini 需要按[客户端说明](docs/clients.md)单独注册。
+</details>
 
 ## 小目录
 

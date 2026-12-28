@@ -12,9 +12,9 @@
 
 <h1 align="center">Agent Delegate MCP</h1>
 
-<p align="center"><strong>Save main-agent tokens and make tight subscription quotas go further by delegating bounded work to replaceable workers, while the main agent keeps decisions, file edits, tests, and acceptance.</strong></p>
+<p align="center"><strong>Delegate code reviews, test case design and patch drafts from Codex, Claude Code or Gemini CLI to DeepSeek to save main-agent tokens.</strong></p>
 
-<p align="center">A local stdio MCP hub for async 1-to-N scheduling, a doorbell queue, main-agent mediated capabilities, project Work Buffers, and a visible nine-stage development workflow.</p>
+<p align="center">This local MCP server supports DeepSeek Harness and OpenAI-compatible Chat Completions APIs. Workers can run in parallel while the main agent edits files, runs tests and reviews results.</p>
 
 <p align="center">
   <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml"><img src="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main&style=for-the-badge" alt="Tests"></a>
@@ -34,18 +34,29 @@
 
 ## One-command install
 
-**Requirements**
-
-- Node.js **22 or newer**.
-- A signed-in **DeepSeek Harness Desktop** profile, **or** the environment variable `DEEPSEEK_API_KEY`.
-- Run the command inside the project directory you want the worker to read.
+On Windows, install a main agent such as **Codex** and [Node.js 22+](https://nodejs.org/en/download). Set up one worker below, then run this command in PowerShell from your project folder.
 
 ```powershell
 irm https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest/download/install.ps1 | iex
 ```
 
+**First time here? Choose one worker to receive tasks.**
+
+| Connection | Before you install |
+| --- | --- |
+| [DeepSeek Harness Desktop](https://www.deepseek.com/en/download/) | Sign in and install `dsh` from the Application menu. No separate API key is required. |
+| [DeepSeek API](https://api-docs.deepseek.com/) | Save your key in the Windows user environment variable `DEEPSEEK_API_KEY` and reopen PowerShell. You can skip Harness. |
+
+**Only the main agent needs to stay open.** The server starts `dsh` on demand, so you can close Harness. [APIs such as Kimi](docs/configuration.md#多订阅与能力目录示例) require manual setup. Kimi Code can stay closed.
+
+Restart Codex and try this in a new chat. The offline check makes no model calls. Delegation may incur charges.
+
+> Check readiness offline with `agent_status`. If ready, use `agent_delegate` to get boundary tests for an integer field that accepts 1 through 100. Send no files. Review the results.
+
+The installer registers only Codex automatically. For Claude Code or Gemini CLI, follow the [client guide](docs/clients.md).
+
 <details>
-<summary>Narrow-screen version of the same PowerShell command</summary>
+<summary>Narrow-screen command and installation steps</summary>
 
 ```powershell
 $u = (
@@ -57,18 +68,15 @@ $u = (
 irm $u | iex
 ```
 
-Both forms run the same installer. The primary one-line form remains the shortest command.
-</details>
-
-The installer is visible and bounded:
+Both commands run the same installer. It preserves existing profiles and makes no paid model calls.
 
 1. Downloads the source ZIP and `SHA256SUMS.txt` for the selected Release.
 2. Verifies SHA-256 before extracting into a temporary directory.
 3. Detects Harness and API availability and creates `desktop`, `api`, or `multi` configuration.
-4. Installs and registers Codex, then performs an offline MCP handshake.
+4. Registers the MCP server with Codex and performs an offline handshake.
 5. Rolls back files created by this run on failure and cleans its temporary directory.
 
-The installer registers Codex, preserves existing profiles and makes no paid model calls. Restart Codex after installation. Register Claude Code and Gemini separately using the [client guide](docs/clients.md).
+</details>
 
 ## Contents
 
