@@ -1,5 +1,45 @@
 # Changelog
 
+## 2.2.0 — 2026-12-28
+
+### Added
+
+- Async Session/Job framework with 1-to-1 and 1-to-N assignments, per-session and global concurrency limits, locked routes/snapshots, cancellation, retries, feedback and final takeover.
+- Doorbell event queue with long polling, lease reclaim, idempotent resolution, conflict detection, optional MCP logging notification and generic scoring from blocking, age, deadline, reply-cost mapping and main-agent focus.
+- Main-agent mediated capability permissions: configured Skill/MCP/plugin descriptors, empty default grants, nonce-bound Worker control protocol, explicit approval/denial, per-assignment call limits and audit summaries.
+- Project-local Work Buffer with atomic JSON/Markdown storage, self-ignore, pinned/shared/assignment/main visibility, bounded context packs, TTL/capacity limits, plan revisions, concise final reports and cleanup markers.
+- Plan table tool with deterministic ✅/⏳/🔄/👀/⚠️/❌/⏭️ icons. Buffered development workflows require a plan before Coding and finalize their buffer on completion, cancellation or expiry.
+- Nine new MCP tools: `agent_job_start`, `agent_job_status`, `agent_job_wait`, `agent_job_reply`, `agent_job_cancel`, `agent_capability_catalog`, `agent_work_buffer`, `agent_plan_update`, `agent_work_finalize`.
+- Bilingual async collaboration and doorbell diagrams, a Markdown privacy scanner, CI privacy gate and expanded tests for jobs, buffer, doorbell, capabilities, privacy and workflow integration.
+
+### Changed
+
+- Moved tool definitions out of `server.mjs`; removed the global single-execution slot so control calls can run while background Workers execute.
+- Extended profile configuration with optional top-level `capabilities` descriptors and added project authorization for shared Work Buffers.
+- Updated installer runtime file ownership, managed collaboration rules, configuration format, architecture, LLD, roadmap and bilingual README structure.
+- Kept the existing 7 tools and their v2.1 semantics compatible with the 16-tool v2.2 surface.
+
+### Fixed
+
+- Cancellation now aborts in-flight background jobs, closes pending doorbell events and migrates buffered workflows to a concise final record.
+- A failed batch preflight cannot dispatch earlier assignments. Cancellation releases scoped waits, and unchanged revisions or exhausted rounds prevent further model calls.
+- Pure grants preserve the call allowance. Doorbell notifications respect `logging/setLevel`. A shared plan may be supplied before the first Worker call.
+- Buffered drafts follow the session lifetime. Report failures preserve iterative data and can be retried. Cleanup checks project and session ownership.
+- Upgrade and uninstall use the file list for the installed marker. Release packages exclude ignored workspace files.
+- Privacy checks fail CI when Markdown contains personal paths, email addresses, phone numbers or credential patterns.
+
+### Deferred or blocked
+
+- Active Jobs, doorbells and workflows remain process-local and do not auto-resume after MCP restart.
+- Worker capability execution remains mediated by the main agent; no direct Harness Skill/MCP tool exposure.
+- Workflow stage-to-profile mapping, streaming progress, persistent queues and automatic quota fallback remain future work.
+- The previous design pass recorded Figma and Canva access limits. This revision uses local SVG sources and a rendered layout review. No remote design edits were made.
+
+### Verification
+
+- 105 local tests passed, including end-to-end MCP checks. Two concurrent live Harness jobs completed and notified the main agent. The offline handshake listed 16 tools.
+- Both PowerShell versions passed isolated upgrade, rule refresh and uninstall checks. The rehearsal ZIP passed all 105 tests after extraction. See [release verification](docs/releases/v2.2.0.md) for the CI and published package results.
+
 ## 2.1.4 — 2026-12-27
 
 ### Fixed

@@ -1,5 +1,6 @@
 {
   "defaultProfile": "desktop",
+  "capabilities": [],
   "profiles": {
     "desktop": {
       "type": "harness",

@@ -318,10 +318,24 @@ test('v2 runtime upgrade owns only v2 files and refuses to overwrite a user work
   assert.equal(readFileSync(marker, 'utf8'), 'agent-delegate 2\n');
   rmSync(workflow);
   const installed = configure(home);
-  assert.equal(readFileSync(marker, 'utf8'), 'agent-delegate 3\n');
+  assert.equal(readFileSync(marker, 'utf8'), 'agent-delegate 4\n');
   assert.match(readFileSync(workflow, 'utf8'), /createWorkflow/);
   installed.rollback();
   assert.equal(readFileSync(marker, 'utf8'), 'agent-delegate 2\n');
   assert(!existsSync(workflow));
   assert.equal(readFileSync(join(runtime, 'server.mjs'), 'utf8'), 'old:server.mjs');
+});
+
+test('upgrading and uninstalling older versions preserves unowned async modules', t => {
+  const { home, runtime } = fixture(t);
+  const marker = join(runtime, '.managed');
+  const custom = join(runtime, 'lib', 'jobs.mjs');
+  mkdirSync(dirname(custom), { recursive: true });
+  writeFileSync(custom, 'user data');
+  for (const version of [2, 3]) {
+    writeFileSync(marker, 'agent-delegate ' + version + '\n');
+    assert.throws(() => configure(home), /非托管/);
+    configure(home, true);
+    assert.equal(readFileSync(custom, 'utf8'), 'user data');
+  }
 });

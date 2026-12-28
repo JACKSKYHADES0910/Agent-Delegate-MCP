@@ -8,22 +8,27 @@ import { fileURLToPath } from 'node:url';
 import { desktop, storePath } from './lib/harness.mjs';
 import { codexHome } from './lib/materials.mjs';
 import { loadConfig, configPath } from './lib/profiles.mjs';
+import { toolNames } from './lib/tool-definitions.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const v2Files = ['server.mjs', 'package.json', 'lib/materials.mjs', 'lib/harness.mjs', 'lib/worker.yml',
   'lib/profiles.mjs', 'lib/chat.mjs', 'lib/review.mjs'];
-const files = [...v2Files, 'lib/workflow.mjs'];
+const v3Files = [...v2Files, 'lib/workflow.mjs'];
+const files = [...v3Files, 'lib/buffer.mjs', 'lib/capabilities.mjs',
+  'lib/control-protocol.mjs', 'lib/doorbell.mjs', 'lib/jobs.mjs', 'lib/tool-definitions.mjs'];
 const legacyFiles = ['bridge.mjs', 'worker.yml', 'review.mjs', 'server.mjs'];
 const runtimeName = 'agent-delegate';
 const legacyRuntimeName = 'codex-to-dsh';
-const markerText = 'agent-delegate 3\n';
-const v2MarkerText = 'agent-delegate 2\n';
+const markerText = 'agent-delegate 4\n';
+const managedFiles = new Map([['agent-delegate 2\n', v2Files], ['agent-delegate 3\n', v3Files], [markerText, files]]);
 const legacyMarkers = ['codex-to-dsh 1\n', 'codex-to-dsh 2\n'];
 
 const instructions = [
   '### Agent Delegate MCP 协作偏好',
   '主代理先拆任务、列出可验证的验收条件，再把允许发给默认订阅的繁琐工作交给 agent_delegate。仅在明确指定时切换订阅。专用插件、账号操作、项目写入和执行验证留给主代理。简单问题直接处理。用户要求不外发时禁用。',
   '功能开发、重构或跨模块修改优先用 agent_workflow_start 进入九阶段流程，严格按 agent_workflow_step 返回的阶段推进。主代理负责评审、写文件、测试与验收；简单独立任务用 agent_delegate。上库转测与 DTS 暂不纳入。',
+  '并行、异步或需要 Worker 提问、能力申请与缓冲记忆的任务用 agent_job_start。Worker 默认没有任何 Skill、MCP 或插件权限，只能经 Doorbell 向主代理提出请求；主代理必须亲自评估、授权并在自己的工具环境中执行，服务不会自动调用插件。用 agent_job_wait 在自然检查点收取事件，并结合当前任务决定立即处理、检查点后处理或排队。',
+  '可信项目内的工作流在需求对齐后用 buffer.sessionId 调 agent_plan_update 建立计划，进入 Coding 前确认计划，联调结束前更新验收状态，工作流自动归档。异步任务用 agent_job_start 返回的 sessionId 维护计划，逐项验收后用 agent_work_finalize 生成记录并清理缓存。不要把 .agent-delegate 或本地工作纪要提交到 Git。',
   '只传任务、验收条件及必要的当前项目相对文件名。禁止外发密钥、隐私、保密或未经授权的材料和聊天历史。不要让模型再委派。',
   '主代理按项核对证据、差异或测试，合格立即采用。未通过且可修正时用原 taskId 调 agent_revise，反馈失败项、脱敏证据和期望结果。每个子任务初稿 1 次、最多返工 2 次。无实质进展、重复错误、调用异常、工具不可用或次数用尽时直接接管，禁止新建同一任务重置次数。不要直接执行草稿中的命令，用完删除本次临时文件。'
 ].join('\n');
@@ -153,15 +158,14 @@ export function configure(home, removing = false, autoDelegate = false) {
   }
   const marker = join(runtime, '.managed');
   const previous = read(marker)?.toString('utf8');
-  const upgradingV2 = previous === v2MarkerText;
-  if (existsSync(runtime) && !(previous === markerText || upgradingV2 || (removing && previous === undefined)))
+  if (existsSync(runtime) && !managedFiles.has(previous) && !(removing && previous === undefined))
     throw Error('安装目录发生冲突，请保留现场并检查 agent-delegate 目录。');
   const legacyMarkerPath = join(legacyRuntime, '.managed');
   const legacyPrevious = read(legacyMarkerPath)?.toString('utf8');
   const legacy = legacyMarkers.includes(legacyPrevious);
   if (existsSync(legacyRuntime) && !legacy)
     throw Error('检测到非本安装器管理的旧 codex-to-dsh 目录，已保留现场，请在迁移前检查。');
-  const owned = previous === markerText ? files : upgradingV2 ? v2Files : [];
+  const owned = managedFiles.get(previous) ?? [];
   for (const file of removing ? owned : new Set([...owned, ...files])) {
     stage(join(runtime, file), prev => {
       if (prev && !owned.includes(file)) throw Error('安装目录内已有非托管的同名文件。');
@@ -252,7 +256,7 @@ export function verify({ entry, shim }, live) {
         if (id === 1 && result?.capabilities?.tools) {
           send(undefined, 'notifications/initialized', {});
           send(2, 'tools/list', {});
-        } else if (id === 2 && ['agent_status', 'agent_delegate', 'agent_revise', 'agent_workflow_start', 'agent_workflow_step', 'agent_workflow_status', 'agent_workflow_cancel'].every(name => result?.tools?.some(t => t.name === name))) {
+        } else if (id === 2 && toolNames.every(name => result?.tools?.some(t => t.name === name))) {
           send(3, 'tools/call', { name: 'agent_status', arguments: { live: false } });
         } else if (id === 3 && result?.content) {
           if (result.isError) return finish(Error(result.content[0].text));

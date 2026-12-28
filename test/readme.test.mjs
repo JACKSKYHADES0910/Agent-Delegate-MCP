@@ -97,14 +97,18 @@ test('README local links, images, and section anchors resolve', () => {
 test('README diagrams are bilingual, current, and self-contained', () => {
   assert.match(zh, /docs\/assets\/delegation-flow\.zh-CN\.svg/);
   assert.match(zh, /docs\/assets\/dataflow-timeline\.zh-CN\.svg/);
+  assert.match(zh, /docs\/assets\/async-doorbell\.zh-CN\.svg/);
   assert.match(en, /docs\/assets\/delegation-flow\.en\.svg/);
   assert.match(en, /docs\/assets\/dataflow-timeline\.en\.svg/);
+  assert.match(en, /docs\/assets\/async-doorbell\.en\.svg/);
 
   for (const name of [
     'docs/assets/delegation-flow.zh-CN.svg',
     'docs/assets/delegation-flow.en.svg',
     'docs/assets/dataflow-timeline.zh-CN.svg',
-    'docs/assets/dataflow-timeline.en.svg'
+    'docs/assets/dataflow-timeline.en.svg',
+    'docs/assets/async-doorbell.zh-CN.svg',
+    'docs/assets/async-doorbell.en.svg'
   ]) {
     const svg = read(name);
     assert.match(svg, /<svg\b[^>]*viewBox="/, `${name}: missing viewBox`);
@@ -113,6 +117,13 @@ test('README diagrams are bilingual, current, and self-contained', () => {
     assert.match(svg, /aria-label="/, `${name}: missing accessible label`);
     assert.doesNotMatch(svg, /stroke="(?:slate|blue|cyan|amber|red|green)"/, `${name}: semantic words are invalid SVG stroke values`);
     assert.match(svg, /markerWidth="9" markerHeight="9"/, `${name}: arrow markers should preserve short connector shafts`);
+  }
+
+  for (const name of [
+    'docs/assets/delegation-flow.zh-CN.svg', 'docs/assets/delegation-flow.en.svg',
+    'docs/assets/dataflow-timeline.zh-CN.svg', 'docs/assets/dataflow-timeline.en.svg'
+  ]) {
+    const svg = read(name);
     assert.match(svg, /stroke="#9eb9d7" stroke-width="3\.2"/, `${name}: connectors need an explicit visible stroke`);
   }
 
@@ -142,6 +153,13 @@ test('README diagrams are bilingual, current, and self-contained', () => {
   }
   assert.match(read('docs/assets/dataflow-timeline.zh-CN.svg'), /最多返工 2 次/);
   assert.match(read('docs/assets/dataflow-timeline.en.svg'), /up to 2 retries/);
+  for (const name of ['docs/assets/async-doorbell.zh-CN.svg', 'docs/assets/async-doorbell.en.svg']) {
+    const svg = read(name);
+    assert.match(svg, /width="1600" height="1040"/);
+    assert.match(svg, /Doorbell|doorbell/);
+    assert.match(svg, /Work Buffer/);
+    assert.match(svg, /Worker/);
+  }
   assert.match(zh, /delegation-flow\.zh-CN\.svg[^>]*width="100%"/);
   assert.match(en, /delegation-flow\.en\.svg[^>]*width="100%"/);
 });

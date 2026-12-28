@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040" role="img" aria-label="Async collaboration and doorbell">
+  <title>Async collaboration and doorbell</title>
+  <desc>Async collaboration and doorbell: 1-to-N async dispatch, doorbell events, main-agent mediated capabilities, bounded Work Buffer, plan, and cleanup.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071321"/><stop offset="0.58" stop-color="#0c2034"/><stop offset="1" stop-color="#0a2638"/></linearGradient>
+    <radialGradient id="glowA" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#5ed7c0" stop-opacity="0.13"/><stop offset="1" stop-color="#5ed7c0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#73a4e8" stop-opacity="0.13"/><stop offset="1" stop-color="#73a4e8" stop-opacity="0"/></radialGradient>
+    <filter id="shadow" x="-15%" y="-20%" width="130%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#020817" flood-opacity="0.32"/></filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#c6d9f5" stroke-opacity="0.045"/></pattern>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8fc1f2"/></marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6fe2d2"/></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f1d27a"/></marker>
+  </defs>
+  <rect width="1600" height="1040" rx="34" fill="url(#bg)"/>
+  <rect width="1600" height="1040" rx="34" fill="url(#grid)"/>
+  <circle cx="1470" cy="80" r="250" fill="url(#glowA)"/>
+  <circle cx="90" cy="970" r="260" fill="url(#glowB)"/>
+  <rect x="18" y="18" width="1564" height="1004" rx="26" fill="none" stroke="#8fb4d8" stroke-opacity="0.12"/>
+  <text x="800" y="58" text-anchor="middle" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="36" font-weight="700">Async collaboration and doorbell</text>
+
+  <rect x="70" y="110" width="420" height="170" rx="24" fill="#173454" stroke="#5785b7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="280" y="154" text-anchor="middle" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="28" font-weight="700">Main agent</text>
+  <text x="108" y="196" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">• Plans, dispatches and accepts delivery</text>
+  <text x="108" y="228" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">• Chooses handle now, checkpoint or queue</text>
+  <text x="108" y="260" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">• Only the main agent executes capabilities</text>
+
+  <rect x="590" y="110" width="420" height="170" rx="24" fill="#2d2615" stroke="#d5aa46" stroke-width="2" filter="url(#shadow)"/>
+  <text x="800" y="151" text-anchor="middle" fill="#f1d27a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="27" font-weight="700">Doorbell queue</text>
+  <text x="800" y="183" text-anchor="middle" fill="#d9c58d" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="15.5" font-weight="600">leases · fair aging · generic scoring</text>
+  <text x="625" y="222" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• question / capability / result / failure</text>
+  <text x="625" y="252" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• Policy suggests, the main agent decides</text>
+
+  <rect x="1110" y="110" width="420" height="170" rx="24" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1320" y="148" text-anchor="middle" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="25" font-weight="700">Worker pool · 1-to-N</text>
+  <rect x="1136" y="172" width="116" height="58" rx="18" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1194" y="207" text-anchor="middle" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="700">Worker A</text>
+  <rect x="1268" y="172" width="116" height="58" rx="18" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1326" y="207" text-anchor="middle" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="700">Worker B</text>
+  <rect x="1400" y="172" width="116" height="58" rx="18" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1458" y="207" text-anchor="middle" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="700">Worker N</text>
+  <text x="1320" y="260" text-anchor="middle" fill="#b8ddd8" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="500">No tools by default · filtered context</text>
+
+  <rect x="70" y="350" width="420" height="150" rx="24" fill="#2d2615" stroke="#d5aa46" stroke-width="2" filter="url(#shadow)"/>
+  <text x="280" y="390" text-anchor="middle" fill="#f1d27a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="25" font-weight="700">Skills / MCP / plugins</text>
+  <text x="280" y="424" text-anchor="middle" fill="#d9c58d" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">Main agent executes and returns sanitized data</text>
+  <text x="280" y="470" text-anchor="middle" fill="#f1d27a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="600">Workers can only request</text>
+
+  <rect x="590" y="350" width="420" height="150" rx="24" fill="#122e46" stroke="#5785b7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="800" y="390" text-anchor="middle" fill="#c3e2ff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="25" font-weight="700">When to respond</text>
+  <text x="800" y="424" text-anchor="middle" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">Weigh blocking, wait time and switch cost</text>
+  <text x="800" y="470" text-anchor="middle" fill="#c3e2ff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="600">Now · at a checkpoint · later</text>
+
+  <rect x="1110" y="350" width="420" height="150" rx="24" fill="#122e46" stroke="#5785b7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1320" y="390" text-anchor="middle" fill="#c3e2ff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="25" font-weight="700">Main agent review</text>
+  <text x="1320" y="424" text-anchor="middle" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="17" font-weight="500">Check evidence, accept, revise or take over</text>
+  <text x="1320" y="470" text-anchor="middle" fill="#c3e2ff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16" font-weight="600">3 attempts at most · stop if stalled</text>
+
+  <path d="M800 280V350" fill="none" stroke="#8fc1f2" stroke-width="3.2" marker-end="url(#arrow-blue)"/>
+  <path d="M1320 280V350" fill="none" stroke="#8fc1f2" stroke-width="3.2" marker-end="url(#arrow-blue)"/>
+  <path d="M1320 500V580" fill="none" stroke="#8fc1f2" stroke-width="3.2" marker-end="url(#arrow-blue)"/>
+
+  <rect x="70" y="580" width="1460" height="350" rx="26" fill="#10243a" stroke="#45698d" stroke-width="2" filter="url(#shadow)"/>
+  <text x="800" y="622" text-anchor="middle" fill="#f7fbff" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="25" font-weight="700">Work Buffer · self-ignored project cache</text>
+  <rect x="90" y="650" width="260" height="245" rx="22" fill="#173454" stroke="#5785b7" stroke-width="2" filter="url(#shadow)"/>
+  <text x="110" y="690" text-anchor="start" fill="#8fc1f2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="700">Goal and brief</text>
+  <text x="112" y="735" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• goal</text>
+  <text x="112" y="772" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• brief / reverse</text>
+  <text x="112" y="809" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• review evidence</text>
+  <rect x="370" y="650" width="280" height="245" rx="22" fill="#342a12" stroke="#d5aa46" stroke-width="2" filter="url(#shadow)"/>
+  <text x="390" y="690" text-anchor="start" fill="#f1d27a" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="700">Plan</text>
+  <text x="392" y="735" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• ✅ done</text>
+  <text x="392" y="772" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• 🔄 in progress</text>
+  <text x="392" y="809" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• 👀 review</text>
+  <text x="392" y="846" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• ⏳ pending</text>
+  <rect x="670" y="650" width="280" height="245" rx="22" fill="#103c46" stroke="#38aaa2" stroke-width="2" filter="url(#shadow)"/>
+  <text x="690" y="690" text-anchor="start" fill="#6fe2d2" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="700">Iterations</text>
+  <text x="692" y="735" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• design</text>
+  <text x="692" y="772" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• coding / review</text>
+  <text x="692" y="809" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• feedback and tests</text>
+  <text x="692" y="846" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• capability audit</text>
+  <rect x="970" y="650" width="280" height="245" rx="22" fill="#172d44" stroke="#45698d" stroke-width="2" filter="url(#shadow)"/>
+  <text x="990" y="690" text-anchor="start" fill="#9eb9d7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="700">Worker context</text>
+  <text x="992" y="735" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• shared + own assignment</text>
+  <text x="992" y="772" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• main-private isolated</text>
+  <text x="992" y="809" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• pinned first</text>
+  <text x="992" y="846" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• references when space permits</text>
+  <rect x="1270" y="650" width="250" height="245" rx="22" fill="#123e33" stroke="#3fb58f" stroke-width="2" filter="url(#shadow)"/>
+  <text x="1290" y="690" text-anchor="start" fill="#6ee2bc" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="21" font-weight="700">On finish</text>
+  <text x="1292" y="735" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• one concise report</text>
+  <text x="1292" y="772" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• plan table embedded</text>
+  <text x="1292" y="809" text-anchor="start" fill="#d8e6f5" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="16.5" font-weight="500">• iterations removed</text>
+
+  <path d="M490 135H550V86H1360V110" fill="none" stroke="#8fc1f2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M1110 195H1010" fill="none" stroke="#6fe2d2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
+  <path d="M590 195H490" fill="none" stroke="#f1d27a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-amber)"/>
+  <path d="M240 280V350" fill="none" stroke="#8fc1f2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M330 350V280" fill="none" stroke="#f1d27a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-amber)"/>
+
+  <path d="M70 195H40V770H70" fill="none" stroke="#8fc1f2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M1530 200H1560V770H1530" fill="none" stroke="#6fe2d2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" marker-end="url(#arrow-cyan)"/>
+  <text x="800" y="990" text-anchor="middle" fill="#9eb6d0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif" font-size="18" font-weight="600">only the concise report remains</text>
+</svg>

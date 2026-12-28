@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
   if (-not [string]::IsNullOrWhiteSpace($env:AGENT_DELEGATE_VERSION)) { $Version = $env:AGENT_DELEGATE_VERSION }
-  else { $Version = 'v2.1.4' }
+  else { $Version = 'v2.2.0' }
 }
 if ($Version -notmatch '^[vV]?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$') {
   throw "Invalid release version: $Version"

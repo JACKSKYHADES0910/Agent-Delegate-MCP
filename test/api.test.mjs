@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { runChat } from '../lib/chat.mjs';
+import { toolNames } from '../lib/tool-definitions.mjs';
 
 const script = fileURLToPath(new URL('../server.mjs', import.meta.url));
 const setup = fileURLToPath(new URL('../setup.mjs', import.meta.url));
@@ -63,6 +64,13 @@ test('missing, malformed, or unsafe config never falls back or echoes secrets', 
   const invalid = cli(script, '--check');
   assert.equal(invalid.status, 1);
   assert.doesNotMatch(invalid.stderr, /never-echo-this/);
+  writeFileSync(file, JSON.stringify({
+    defaultProfile: 'a', profiles: { a: api },
+    capabilities: [{ id: 'unsafe.mcp', kind: 'mcp', label: 'Unsafe', description: 'Executable', command: 'never-echo-this' }]
+  }));
+  const unsafeCatalog = cli(script, '--check');
+  assert.equal(unsafeCatalog.status, 1);
+  assert.doesNotMatch(unsafeCatalog.stderr + unsafeCatalog.stdout, /never-echo-this/);
 });
 
 async function listen(t, handler) {
@@ -124,7 +132,7 @@ test('stdio routes by name, keeps revisions on one backend, checks access and st
   assert.equal((await rpc('initialize', init)).result.protocolVersion, init.protocolVersion);
   send('notifications/initialized', {});
   assert.equal((await rpc('initialize', init)).error.code, -32600);
-  assert.equal((await rpc('tools/list')).result.tools.length, 7);
+  assert.deepEqual((await rpc('tools/list')).result.tools.map(tool => tool.name), [...toolNames]);
   assert.deepEqual((await call('agent_status', {})).profiles, ['主订阅', 'B', 'busy']);
   assert.deepEqual((await call('dsh_status', {})).profiles, ['主订阅', 'B', 'busy']);
   const task = { task: 'summarize', files: ['x.md'] };

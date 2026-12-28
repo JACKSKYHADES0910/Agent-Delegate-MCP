@@ -1,7 +1,7 @@
 {
   "name": "agent-delegate-mcp",
-  "version": "2.1.4",
-  "description": "Local stdio MCP hub that saves main-agent tokens by delegating bounded work and staged development workflows to replaceable workers.",
+  "version": "2.2.0",
+  "description": "Local stdio MCP hub for async 1-to-N Worker jobs, doorbell events, main-agent mediated capabilities, and bounded project Work Buffers.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -21,6 +21,9 @@
     "claude-code",
     "gemini-cli",
     "token-efficiency",
+    "async-jobs",
+    "doorbell",
+    "multi-agent",
     "workflow"
   ],
   "private": true,
@@ -34,7 +37,8 @@
   "scripts": {
     "test": "node --test",
     "check": "node setup.mjs check",
-    "release:build": "node scripts/build-release.mjs"
+    "release:build": "node scripts/build-release.mjs",
+    "privacy:check": "node scripts/check-privacy.mjs"
   },
   "files": [
     "server.mjs",
@@ -50,6 +54,7 @@
     "docs/",
     "CHANGELOG.md",
     "SECURITY.md",
-    "scripts/build-release.mjs"
+    "scripts/build-release.mjs",
+    "scripts/check-privacy.mjs"
   ]
 }

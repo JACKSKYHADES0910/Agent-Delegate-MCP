@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +21,7 @@ const status = run('git', ['status', '--porcelain']).stdout.trim();
 if (status) throw Error('Commit all release changes before building.\n' + status);
 const exactTag = run('git', ['describe', '--tags', '--exact-match', 'HEAD']).stdout.trim();
 if (exactTag !== tag) throw Error('HEAD must be tagged ' + tag + ', found ' + exactTag);
+run(process.execPath, ['scripts/check-privacy.mjs']);
 
 const dist = resolve(root, 'dist');
 if (relative(root, dist) !== 'dist') throw Error('Unexpected dist path.');
@@ -29,14 +31,22 @@ mkdirSync(dist, { recursive: true });
 const zipName = 'Agent-Delegate-MCP-' + pkg.version + '.zip';
 const zipPath = join(dist, zipName);
 run('git', ['archive', '--format=zip', '--prefix=Agent-Delegate-MCP-' + pkg.version + '/', tag, '-o', zipPath]);
-const bundledNpm = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
-if (existsSync(bundledNpm)) run(process.execPath, [bundledNpm, 'pack', '--pack-destination', dist]);
-else run('npm', ['pack', '--pack-destination', dist], { shell: process.platform === 'win32' });
+// Only pack files from the tagged tree, even when npm's globs match ignored files.
+const staging = mkdtempSync(join(tmpdir(), 'agent-delegate-release-'));
+try {
+  run('git', ['checkout-index', '--all', '--prefix=' + staging.replaceAll('\\', '/') + '/']);
+  const bundledNpm = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  const args = ['pack', '--ignore-scripts', '--pack-destination', dist];
+  if (existsSync(bundledNpm)) run(process.execPath, [bundledNpm, ...args], { cwd: staging });
+  else run('npm', args, { cwd: staging, shell: process.platform === 'win32' });
+  copyFileSync(join(staging, 'install.ps1'), join(dist, 'install.ps1'));
+} finally {
+  if (dirname(staging) === resolve(tmpdir())) rmSync(staging, { recursive: true, force: true, maxRetries: 3 });
+}
 const tgzName = pkg.name + '-' + pkg.version + '.tgz';
 const tgzPath = join(dist, tgzName);
 if (!existsSync(tgzPath)) throw Error('npm pack output missing: ' + tgzName);
 
-copyFileSync(join(root, 'install.ps1'), join(dist, 'install.ps1'));
 const assets = [zipName, tgzName, 'install.ps1'];
 const lines = assets.map(name => {
   const hash = createHash('sha256').update(readFileSync(join(dist, name))).digest('hex');

@@ -14,7 +14,7 @@
 
 <p align="center"><strong>Save main-agent tokens and make tight subscription quotas go further by delegating bounded work to replaceable workers, while the main agent keeps decisions, file edits, tests, and acceptance.</strong></p>
 
-<p align="center">A local stdio MCP hub for named workers, explicit file scope, and a visible nine-stage development workflow.</p>
+<p align="center">A local stdio MCP hub for async 1-to-N scheduling, a doorbell queue, main-agent mediated capabilities, project Work Buffers, and a visible nine-stage development workflow.</p>
 
 <p align="center">
   <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml"><img src="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main&style=for-the-badge" alt="Tests"></a>
@@ -68,12 +68,14 @@ The installer is visible and bounded:
 4. Installs and registers Codex, then performs an offline MCP handshake.
 5. Rolls back files created by this run on failure and cleans its temporary directory.
 
-It does not make a paid model call during installation. Existing configuration is not overwritten. Restart Codex, Claude Code, or Gemini after installation.
+The installer registers Codex, preserves existing profiles and makes no paid model calls. Restart Codex after installation. Register Claude Code and Gemini separately using the [client guide](docs/clients.md).
 
 ## Contents
 
 - [Understand it in 30 seconds](#understand-it-in-30-seconds)
 - [Delegation and review loop](#delegation-and-review-loop)
+- [Async collaboration and doorbell](#async-collaboration-and-doorbell)
+- [Worker capabilities and Work Buffer](#worker-capabilities-and-work-buffer)
 - [Why people use it](#why-people-use-it)
 - [A workflow that stays visible](#a-workflow-that-stays-visible)
 - [Timeline data flow](#timeline-data-flow)
@@ -86,8 +88,8 @@ It does not make a paid model call during installation. Existing configuration i
 | Role | What it does | What it never does |
 | --- | --- | --- |
 | **Main Agent** — Codex, Claude Code, Gemini, or another MCP client | Plans the work, reads results, reviews code, edits files, runs tests, and accepts delivery | Does not hand over uncontrolled repository access |
-| **MCP Core** | Routes named subscriptions, enforces project scope, snapshots inputs, and exposes workflow state | Does not edit the project or execute model-suggested commands |
-| **Worker** — DeepSeek Harness or a compatible API | Evaluates only the assigned stage and returns bounded text or a candidate diff | Has no file, shell, network, browser, or re-delegation tools |
+| **MCP Core** | Routes profiles, enforces project/input limits, schedules async jobs, and maintains the doorbell, capability grants, Work Buffer, and workflow state | Does not edit project source code or execute model-suggested commands |
+| **Worker** — DeepSeek Harness or a compatible API | Handles only its assignment and returns bounded text, a candidate diff, or a structured request | Has no default file, shell, network, browser, skill, MCP, plugin, or re-delegation tools |
 
 Read the same idea in three parts: **the main agent owns the outcome**, **MCP Core protects the boundary**, and **the worker performs one visible job**.
 
@@ -103,10 +105,36 @@ This is the simple delegation loop. Staged development uses the nine-stage workf
 
 Color supports the labels without carrying meaning alone: blue marks the main agent, cyan marks worker execution and revision, amber marks routing or a retained-fix path, red marks the limit or no-progress stop, and green marks acceptance and delivery. Solid arrows show normal progression, and the single dashed cyan path is the `agent_revise` loop with at most two retries.
 
+## Async collaboration and doorbell
+
+<p align="center">
+  <img src="docs/assets/async-doorbell.en.svg" alt="Async collaboration and doorbell: the main agent dispatches one to N workers, the doorbell collects questions, capability requests, results and failures, the main agent decides when to handle each event, and both sides use the Work Buffer." width="100%">
+</p>
+
+`agent_job_start` accepts 1 to 8 assignments and immediately returns `sessionId` plus each `jobId`. One assignment is 1-to-1; multiple assignments form 1-to-N. Each assignment locks its profile, model, input snapshot and capability grants. Per-session `maxConcurrency` and a global concurrency cap bound simultaneous Worker calls.
+
+The server sends metadata-only doorbell notifications at `info` level by default. Clients can filter them with `logging/setLevel`. Host support determines whether a notification wakes the main agent. Check for events at natural breaks in the current task.
+
+Background work does not block the main agent. Questions, capability requests, results and failures become doorbell events. `agent_job_wait` long-polls with leased events and scores them using the main agent's `focus.interruptible`, `switchCost` and `costByKind`. It returns a generic score, reason codes and a `handleNow`, `handleAfterCheckpoint` or `queue` recommendation. The service only advises; the main agent decides whether to pause its current task. `eventId` resolution is idempotent, so duplicate or conflicting replies cannot wake a Worker twice.
+
+## Worker capabilities and Work Buffer
+
+**Capability permissions**
+
+Workers have no default Skill, MCP, plugin or tool permission. The main agent can inspect its own plugins and rules, read service configuration through `agent_capability_catalog`, reference configured descriptors with `capabilityIds`, or pass inert descriptors selected by the main agent through `grants` at dispatch. When a Worker needs another capability, it can only return a strict nonce-bound control block. MCP Core turns that into a `capability_request` doorbell event and never executes external tools. The main agent approves, denies, grants only, takes over, or executes in its own environment and returns sanitized data through `agent_job_reply`. Even pre-authorized capabilities still require this main-agent mediation for each request. Granting access alone does not spend a call. Returning a sanitized result consumes one authorized use.
+
+**Work Buffer and plan**
+
+Async sessions and workflows with a trusted project lazily create `<project>/.agent-delegate/`. The directory is self-ignored without modifying the project's root `.gitignore`. During a task, goals, brief/reverse-brief, design, coding/review, feedback and verification artifacts stay under `.agent-delegate/buffer/<sessionId>/`. The main agent uses `agent_work_buffer`; Workers receive no filesystem access and only get a bounded MCP context pack for their assignment. `shared` entries are reusable, `assignment` entries stay with that Worker, and `main` entries stay private to the main agent.
+
+After aligning on requirements, the main agent maintains the plan through acceptance. Pass `plan` to `agent_job_start` to include it in the first Worker call. Use the returned `sessionId` with `agent_plan_update` for changes. All Workers in the session can see the plan. Statuses are fixed to ✅ completed, ⏳ pending, 🔄 in_progress, 👀 review, ⚠️ blocked, ❌ failed and ⏭️ skipped. A buffered nine-stage workflow must have a non-empty plan before entering Coding. For workflows, update the plan using `buffer.sessionId`. Passing integration finalizes the workflow automatically. For async jobs, review the pending results and call `agent_work_finalize`. Both paths write one concise report containing the plan before deleting iterative cache files. If the report cannot be written, the Buffer remains intact.
+
 ## Why people use it
 
 - **Keep the main agent in control.** Planning, edits, tests, and final choices stay with the agent that owns the project context.
 - **Replace any side without a rewrite.** Move between Codex, Claude Code, Gemini, and other MCP clients. Switch Harness or compatible API models by profile.
+- **Keep memory across async work.** 1-to-N background jobs, leased doorbell events and a project Work Buffer preserve plans, evidence and artifacts even when the main context is compressed.
+- **Make capability access safe by default.** Workers can only request capabilities; the main agent decides and executes. Default grants are empty, and no hidden plugin or skill path exists.
 - **Avoid hidden task drift.** The workflow exposes stage, owner, allowed verdicts, attempts, return paths, artifact digests, and review gates.
 - **Send less and know why.** Only explicitly selected UTF-8 files enter a run, bounded by each profile's project allowance and a 768 KiB input limit.
 
@@ -129,6 +157,8 @@ Rules that keep the workflow understandable:
 - Each run allows at most **24 transitions**.
 - Worker stages reject client-side verdicts and artifacts.
 - The route, model, task, and file snapshot are locked when a run starts.
+- A workflow in a trusted project lazily opens a Work Buffer and mirrors stage artifacts into it. Before leaving design review for Coding, `agent_plan_update` must create a non-empty plan.
+- Completion, cancellation and expiry write one concise report containing the plan before deleting iterative cache files. Active workflow state remains process-local and does not auto-resume after restart.
 - Workflow state lives in memory, expires after **24 hours**, and resets on restart.
 - QA handoff and DTS are intentionally outside this version.
 
@@ -148,20 +178,24 @@ The dashed top rail shows time advancing, solid arrows show data handoff between
 2. Restart your MCP client and start a new session.
 3. Ask your main agent to delegate one bounded task and verify the result.
 
-Example:
+One-shot example:
 
 > Use `agent_delegate` on `LICENSE`, ask the worker to identify the license, and show the tool result before accepting it.
 
-For staged development, ask the main agent to begin with `agent_workflow_start` and follow the stage returned by each `agent_workflow_step`.
+Async 1-to-N example: ask the main agent to dispatch one to N assignments with `agent_job_start`, create a plan with `agent_plan_update`, and handle doorbell events with `agent_job_wait`. When a Worker asks for a capability, the main agent decides and executes it. Finish with `agent_work_finalize` to write one concise report and remove iterative cache files.
+
+For staged development, begin with `agent_workflow_start` and advance through `agent_workflow_step`. Call `agent_plan_update` before passing document review; completion writes the report and cleans the Work Buffer.
 
 ## Safety boundaries
 
 - Workers have **no tools**, cannot edit files, cannot run commands, and cannot delegate again.
+- Workers have no default Skill, MCP or plugin permission. Capability descriptors come only from the main agent's explicit configuration or grant, and execution always stays with the main agent.
 - API keys stay in environment variables. Configuration stores variable names only.
 - Each subscription owns a separate project allowlist. Switching profiles never expands another profile's scope.
 - Hidden paths, symlinks, junctions, hard links, device names, non-UTF-8 data, common credential patterns, and oversized inputs are refused.
 - Chat Completions allows HTTPS or loopback HTTP only and rejects redirects, tool calls, incomplete replies, and oversized responses.
 - The service listens on **no network port**. It runs locally over stdio.
+- `.agent-delegate/` is self-ignored, uses canonical path checks, refuses symlinks and junctions, enforces quotas, and cleans iterative files on finish. It is never committed automatically.
 - Credential patterns are a safety screen, not a promise to detect every secret or private fact. Confirm that every input is allowed to reach the selected provider.
 
 ---
@@ -173,11 +207,14 @@ This section covers implementation and configuration. You do not need it to unde
 | Layer | Current implementation |
 | --- | --- |
 | **Runtime** | Node.js 22+, ESM, zero runtime dependencies |
-| **Protocol** | Local stdio MCP; seven tools; no HTTP listener |
+| **Protocol** | Local stdio MCP; sixteen tools; no HTTP listener |
 | **Providers** | DeepSeek Harness Desktop adapter and OpenAI-compatible Chat Completions adapter |
 | **Routing** | Named profiles, one default profile, explicit per-run selection, no silent fallback |
+| **Async scheduling** | 1-to-1 and 1-to-N sessions, background jobs, per-session and global concurrency caps, leased doorbell scoring |
+| **Capabilities** | Empty default grants, configured descriptors, Worker control requests, main-agent mediation and idempotent replies |
+| **Working memory** | `.agent-delegate/` Work Buffer, assignment-filtered context packs, plan, final report and cleanup |
 | **Workflow** | Nine stages, three attempts per worker stage, 24 transitions, 24-hour in-memory runs |
-| **Installation** | GitHub Release ZIP, SHA-256 verification, PowerShell 5.1/7 installer, offline MCP handshake |
+| **Install and gates** | GitHub Release ZIP, SHA-256 verification, PowerShell 5.1/7 installer, offline handshake, Linux/Windows CI and Markdown privacy scan |
 | **Distribution** | MIT license, public GitHub repository, GitHub Actions on Linux/Windows and Node.js 22/24 |
 
 ### MCP tools
@@ -191,11 +228,29 @@ This section covers implementation and configuration. You do not need it to unde
 | `agent_workflow_step` | Submit a main-agent verdict or execute the current worker stage. |
 | `agent_workflow_status` | Inspect stages, attempts, artifacts, and transitions. |
 | `agent_workflow_cancel` | Cancel an idle run; in-flight work uses MCP cancellation notifications. |
+| `agent_job_start` | Start an async session with 1 to 8 assignments, locking every route, snapshot and grant. |
+| `agent_job_status` | Inspect session, job, doorbell, plan and Work Buffer summaries. |
+| `agent_job_wait` | Long-poll and lease doorbell events, returning generic scoring and recommendations for the current focus. |
+| `agent_job_reply` | Idempotently answer questions, approve/deny capabilities, accept/revise results, retry failures or take over. |
+| `agent_job_cancel` | Cancel one assignment or a whole session and close pending doorbell events. |
+| `agent_capability_catalog` | Return only the Skill/MCP/plugin descriptors explicitly declared in configuration. |
+| `agent_work_buffer` | List, read or append entries in the current session Work Buffer. |
+| `agent_plan_update` | Create or replace the plan table with ✅/⏳/🔄/👀/⚠️/❌/⏭️ statuses. |
+| `agent_work_finalize` | Write one concise report containing the plan, then remove iterative cache files. |
 
 ### Minimal profile shape
 
 ```json
 {
+  "capabilities": [
+    {
+      "id": "figma.inspect",
+      "kind": "mcp",
+      "label": "Figma inspection",
+      "description": "Read selected node bounds and styles",
+      "maxCalls": 2
+    }
+  ],
   "defaultProfile": "desktop",
   "profiles": {
     "desktop": {
@@ -227,15 +282,16 @@ Client registration for Codex, Claude Code, Gemini CLI, and generic stdio client
 - [Client setup](docs/clients.md)
 - [Roadmap and compatibility](docs/roadmap.md)
 - [Design guidelines](docs/design-guidelines.md)
-- [v2.1.4 requirements and release checklist](docs/releases/v2.1.4.md)
+- [v2.2.0 requirements and release checklist](docs/releases/v2.2.0.md)
 - [2.1 audit and verification](docs/audit-v2.1.md)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ### Current limits
 
 - Profile selection is explicit. Automatic priority or quota fallback is not enabled.
-- Workflow runs are process-local and expire after 24 hours.
-- A run currently locks one worker profile.
+- Async jobs, doorbell events, active Work Buffer indexes and workflow state are process-local. Buffer files remain in the project until cleanup, but unfinished jobs do not auto-resume after an MCP restart.
+- A workflow run still locks one worker profile. A 1-to-N async session may lock a different profile and model for each assignment.
+- Workers never execute Skills, MCP or plugins directly. Every capability is mediated by the main agent.
 - The Harness adapter targets Windows DeepSeek Harness Desktop.
 - Chat Completions uses non-streaming `/chat/completions` and `max_tokens`.
 - QA handoff, DTS, streaming output, and persistent queues remain on the roadmap.
@@ -247,6 +303,7 @@ Client registration for Codex, Claude Code, Gemini CLI, and generic stdio client
 - Every README update must change both `README.md` (default Chinese) and `README.en.md` (English). An update to only one language is incomplete.
 - Visual, layout, diagram, icon, or page changes must be reviewed against **Figma, Canvas (`canvas-design`), Canva, and Apple Human Interface Guidelines (Apple Design)**. If a tool cannot be used, record the blocker instead of claiming it was used.
 - The README parity test checks language switches, equivalent command blocks, required design references, and local assets.
+- Run `node scripts/check-privacy.mjs` before every commit. It scans all Markdown for personal absolute paths, email addresses, phone numbers, service tokens or credential assignments. Local work notes and `.agent-delegate/` are excluded from Git.
 
 ## License
 

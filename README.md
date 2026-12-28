@@ -14,7 +14,7 @@
 
 <p align="center"><strong>把边界明确、容易消耗主上下文的工作交给可替换 Worker，节省主 Agent Token，让有限的订阅额度更耐用，同时把决策、文件修改、测试与验收留在主 Agent 手里。</strong></p>
 
-<p align="center">一个本地 stdio MCP 协作枢纽，提供命名 Worker、明确文件范围与可见的九阶段开发流程。</p>
+<p align="center">一个本地 stdio MCP 协作枢纽，提供异步 1-to-N 调度、Doorbell、主 Agent 中介能力、项目内 Work Buffer 与可见的九阶段开发流程。</p>
 
 <p align="center">
   <a href="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml"><img src="https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/actions/workflows/test.yml/badge.svg?branch=main&style=for-the-badge" alt="测试"></a>
@@ -68,12 +68,14 @@ irm $u | iex
 4. 安装并注册 Codex，再执行离线 MCP 握手。
 5. 任一步失败时回滚本次新建文件，成功后清理临时目录。
 
-安装过程不会调用收费模型，已有配置不会被覆盖。安装后重启 Codex、Claude Code 或 Gemini。
+安装器只自动注册 Codex，保留已有订阅配置，不调用收费模型。安装后重启 Codex。Claude Code 和 Gemini 需要按[客户端说明](docs/clients.md)单独注册。
 
 ## 小目录
 
 - [30 秒理解](#30-秒理解)
 - [委派与验收闭环](#委派与验收闭环)
+- [异步协作与门铃](#异步协作与门铃)
+- [Worker 权限与 Work Buffer](#worker-权限与-work-buffer)
 - [为什么使用它](#为什么使用它)
 - [工作流始终可见](#工作流始终可见)
 - [时间线数据流](#时间线数据流)
@@ -86,8 +88,8 @@ irm $u | iex
 | 角色 | 做什么 | 不会做什么 |
 | --- | --- | --- |
 | **主 Agent** — Codex、Claude Code、Gemini 或其他 MCP 客户端 | 规划任务、读取结果、审查代码、修改文件、运行测试并决定是否验收 | 不会把整库控制权交给 Worker |
-| **MCP Core** | 按订阅路由、约束项目范围、固化输入快照并公开工作流状态 | 不会改项目，也不会执行模型建议的命令 |
-| **Worker** — DeepSeek Harness 或兼容 API | 只处理指定阶段，返回受范围约束的文字或候选补丁 | 没有文件、Shell、网络、浏览器或再次委派工具 |
+| **MCP Core** | 按订阅路由、约束项目与输入、调度异步任务、维护 Doorbell、能力权限、Work Buffer 与工作流状态 | 不改项目源码，不自动执行模型建议的命令 |
+| **Worker** — DeepSeek Harness 或兼容 API | 只处理分配给自己的任务，返回受范围约束的文字、候选补丁或结构化请求 | 默认没有文件、Shell、网络、浏览器、Skill、MCP、插件或再次委派工具 |
 
 一句话记住三个部分：**主 Agent 对结果负责，MCP Core 守住边界，Worker 只完成当前可见的一步任务。**
 
@@ -103,10 +105,36 @@ irm $u | iex
 
 图中颜色只作辅助：蓝色表示主 Agent，青色表示 Worker 与返工，金色表示任务分配或待修正，红色表示达到上限或无进展，绿色表示验收通过与交付。实线表示正常推进，唯一的青色虚线表示最多两次的 `agent_revise` 返工回路。
 
+## 异步协作与门铃
+
+<p align="center">
+  <img src="docs/assets/async-doorbell.zh-CN.svg" alt="异步协作与门铃：主 Agent 异步派发 1 至 N 个 Worker，Doorbell 汇总问题、能力申请、结果与失败，主 Agent 决定是否处理，并共同使用 Work Buffer。" width="100%">
+</p>
+
+`agent_job_start` 接收 1 至 8 个 assignments，立即返回 `sessionId` 与各 `jobId`。一个 assignment 是 1 对 1，多个 assignment 是 1 对 N；每个 assignment 分别锁定订阅、模型、输入快照与能力权限，调度器同时执行的数量受 `maxConcurrency` 和全局并发上限约束。
+
+默认发送 `info` 级门铃通知，客户端可通过 `logging/setLevel` 筛选。通知不含结果正文。客户端能否主动唤醒主 Agent 取决于宿主实现，主 Agent 可在工作间隙检查事件。
+
+后台任务不会阻塞主 Agent。Worker 需要提问、申请能力、返回结果或失败时，会在 Doorbell 队列生成事件。`agent_job_wait` 使用长轮询领取事件租约，并结合主 Agent 声明的 `focus.interruptible`、`switchCost` 与 `costByKind` 返回通用评分、原因码及 `handleNow`、`handleAfterCheckpoint`、`queue` 建议。服务只给建议，是否暂停当前工作由主 Agent 决定。事件可通过 `eventId` 幂等解决，重复或冲突的回复不会再次唤醒 Worker。
+
+## Worker 权限与 Work Buffer
+
+**能力权限**
+
+Worker 默认没有任何 Skill、MCP、插件或工具权限。主 Agent 可以先查看自己的插件和规则，再通过 `agent_capability_catalog` 读取配置中显式登记的描述符，或在派发时使用 `capabilityIds` 引用目录、用 `grants` 传入自己选定的不可执行描述符。Worker 需要额外能力时，只能返回带当前轮 nonce 的严格控制块；MCP Core 将其转成 `capability_request` Doorbell，绝不会自动调用外部能力。主 Agent 通过 `agent_job_reply` 批准、拒绝、仅授权或接管，并在自己的工具环境中执行后返回脱敏结果。即使能力已预授权，每次实际请求仍要经过主 Agent 中介。只授权不扣次数，返回脱敏结果时才消耗一次授权。
+
+**Work Buffer 与计划表**
+
+使用可信项目的异步会话或工作流会在项目内惰性创建 `<project>/.agent-delegate/`。该目录自忽略，不依赖修改项目根 `.gitignore`。任务进行期间，目标、串讲/反串讲、说明文档、Coding/Review、反馈和验证产物保存在 `.agent-delegate/buffer/<sessionId>/`，主 Agent 可用 `agent_work_buffer` 查看或追加条目；Worker 不会获得文件系统权限，只会由 MCP Core 按当前 assignment 组装有预算的 Context Pack。`shared` 内容可共享，`assignment` 内容只给所属 Worker，`main` 内容仅主 Agent 可见。
+
+需求对齐后，主 Agent 负责维护从派发到验收的计划表。异步派发时可在 `agent_job_start` 中传入 `plan`，让首轮 Worker 收到计划。后续用 `sessionId` 调 `agent_plan_update` 更新。计划内容对本次任务的所有 Worker 可见。状态固定使用 ✅ completed、⏳ pending、🔄 in_progress、👀 review、⚠️ blocked、❌ failed、⏭️ skipped。启用 Work Buffer 的九阶段工作流在进入 Coding 前必须存在非空计划表。工作流使用 `buffer.sessionId` 更新计划，联调通过后自动归档。异步任务要先处理待验收结果，再调用 `agent_work_finalize`。两者都先写入包含计划的精炼记录，再删除迭代缓存。报告写入失败时保留 Buffer。
+
 ## 为什么使用它
 
 - **主 Agent 继续掌握控制权。** 规划、写文件、测试和最终选择都留在拥有项目上下文的 Agent 手里。
 - **两边都能替换，不必重写。** 主客户端可以在 Codex、Claude Code、Gemini 和其他 MCP 客户端之间切换；Worker 可以通过订阅切换 Harness 或兼容 API 模型。
+- **异步协作不丢记忆。** 1 对 N 后台任务、Doorbell 租约和项目内 Work Buffer 让长流程在上下文压缩后仍有可查询的计划、证据与产物。
+- **能力权限可见且默认安全。** Worker 只能提出能力申请，主 Agent 决定并执行；默认授权为空，不存在隐式调用插件或 Skill 的路径。
 - **任务不会悄悄跑偏。** 阶段、执行者、允许的判定、尝试次数、回退路径、产物摘要和评审门都以状态返回。
 - **只发送明确内容。** 只有显式选择的 UTF-8 文件进入任务，并同时受当前订阅项目范围和 768 KiB 输入上限约束。
 
@@ -129,6 +157,8 @@ irm $u | iex
 - 每次 run 最多进行 **24 次转换**。
 - Worker 阶段拒绝客户端提交判定或证据。
 - run 启动时锁定订阅、模型、任务与文件快照。
+- 可信项目中的工作流会惰性打开 Work Buffer，并把阶段产物同步到缓存；文档评审通过、进入 Coding 前必须先用 `agent_plan_update` 建立非空计划表。
+- 工作流完成、取消或过期时先生成含计划表的精炼记录，再清理迭代缓存；后台状态仍在当前进程内，重启不会自动续跑未完成 run。
 - 工作流状态保存在当前进程内存中，**24 小时**后过期，重启后清零。
 - 上库转测与 DTS 暂时不在本版范围内。
 
@@ -148,20 +178,24 @@ irm $u | iex
 2. 重启 MCP 客户端并新建会话。
 3. 让主 Agent 委派一个边界明确的任务，并自行验收结果。
 
-示例：
+同步单任务示例：
 
 > 用 `agent_delegate` 读取 `LICENSE`，让 Worker 判断许可证类型；请先展示工具结果和你自己的验收依据，再决定是否接受。
 
-需要开发流程时，让主 Agent 从 `agent_workflow_start` 开始，并严格按每次 `agent_workflow_step` 返回的阶段继续。
+异步并行示例：让主 Agent 用 `agent_job_start` 派发 1 至 N 个 assignment，用 `agent_plan_update` 写计划表，再用 `agent_job_wait` 处理 Doorbell；Worker 申请能力时主 Agent 亲自决定并执行。完成后调用 `agent_work_finalize` 生成精炼记录并清理缓存。
+
+需要开发流程时，让主 Agent 从 `agent_workflow_start` 开始，按 `agent_workflow_step` 推进；在文档评审通过前调用 `agent_plan_update`，完成后工作流会生成记录并清理 Work Buffer。
 
 ## 安全边界
 
 - Worker **没有工具**，不能修改文件、执行命令或再次委派。
+- Worker 默认没有 Skill、MCP 或插件权限。能力描述只能来自主 Agent 显式配置或授权，实际执行永远留在主 Agent。
 - API 密钥只保存在环境变量中，配置文件只记录变量名。
 - 每个订阅拥有独立的项目白名单，切换订阅不会继承另一订阅的目录权限。
 - 隐藏路径、符号链接、目录联接、硬链接、设备名、非 UTF-8、常见凭据格式和超限输入都会被拒绝。
 - Chat Completions 只允许 HTTPS 或本机回环 HTTP，并拒绝重定向、工具调用、不完整答复和超大响应。
 - 服务**不监听网络端口**，只通过本地 stdio 通信。
+- `.agent-delegate/` 使用自忽略、真实路径校验、符号链接/目录联接拒绝、配额与结束清理；不会自动提交到 Git。
 - 凭据规则只是降低误发风险，不能发现所有秘密、隐私或保密内容。发送前仍需确认材料有权交给所选服务商。
 
 ---
@@ -173,11 +207,14 @@ irm $u | iex
 | 层次 | 当前实现 |
 | --- | --- |
 | **运行时** | Node.js 22+、ESM、零运行时依赖 |
-| **协议** | 本地 stdio MCP、七个工具、无 HTTP 监听端口 |
+| **协议** | 本地 stdio MCP、十六个工具、无 HTTP 监听端口 |
 | **模型后端** | DeepSeek Harness Desktop 适配器与 OpenAI 兼容 Chat Completions 适配器 |
 | **路由** | 命名订阅、单一默认订阅、按任务显式选择、失败不静默切换 |
+| **异步调度** | 1 对 1 / 1 对 N Session、后台 Job、全局与单会话并发上限、Doorbell 租约与通用评分 |
+| **能力权限** | 默认空授权、配置目录描述符、Worker 控制协议申请、主 Agent 中介执行与幂等回复 |
+| **工作记忆** | `.agent-delegate/` Work Buffer、按 assignment 隔离的 Context Pack、计划表、最终报告与清理 |
 | **工作流** | 九阶段、Worker 每阶段最多三次、最多 24 次转换、24 小时内存状态 |
-| **安装** | GitHub Release ZIP、SHA-256 校验、PowerShell 5.1/7 安装器、离线 MCP 握手 |
+| **安装与质量门** | GitHub Release ZIP、SHA-256 校验、PowerShell 5.1/7 安装器、离线握手、Linux/Windows CI、Markdown 隐私扫描 |
 | **分发** | MIT 许可证、公开 GitHub 仓库、Linux/Windows 与 Node.js 22/24 CI |
 
 ### MCP 工具
@@ -191,11 +228,29 @@ irm $u | iex
 | `agent_workflow_step` | 提交主阶段判定，或执行当前 Worker 阶段。 |
 | `agent_workflow_status` | 查看阶段、尝试次数、产物和转换历史。 |
 | `agent_workflow_cancel` | 取消空闲 run；在途任务使用 MCP 取消通知。 |
+| `agent_job_start` | 启动含 1 至 8 个 assignment 的异步 Session，锁定每条路由、快照和能力。 |
+| `agent_job_status` | 查看 Session、Job、Doorbell、计划与 Work Buffer 摘要。 |
+| `agent_job_wait` | 长轮询领取 Doorbell 事件，并按当前 focus 返回通用评分与处理建议。 |
+| `agent_job_reply` | 幂等回复问题、审批/拒绝能力、验收/返工结果、重试失败或接管。 |
+| `agent_job_cancel` | 取消单个 assignment 或整个 Session，并关闭待处理 Doorbell。 |
+| `agent_capability_catalog` | 只读返回配置中显式登记的 Skill/MCP/插件描述符。 |
+| `agent_work_buffer` | 查看、读取或追加当前 Session 的 Work Buffer 条目。 |
+| `agent_plan_update` | 创建或替换带 ✅/⏳/🔄/👀/⚠️/❌/⏭️ 状态的计划表。 |
+| `agent_work_finalize` | 写入含计划表的精炼记录，然后清理迭代缓存。 |
 
 ### 最小订阅结构
 
 ```json
 {
+  "capabilities": [
+    {
+      "id": "figma.inspect",
+      "kind": "mcp",
+      "label": "Figma inspection",
+      "description": "Read selected node bounds and styles",
+      "maxCalls": 2
+    }
+  ],
   "defaultProfile": "desktop",
   "profiles": {
     "desktop": {
@@ -227,15 +282,16 @@ Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端�
 - [客户端接入](docs/clients.md)
 - [路线图与兼容策略](docs/roadmap.md)
 - [设计规范](docs/design-guidelines.md)
-- [v2.1.4 需求与发布验收清单](docs/releases/v2.1.4.md)
+- [v2.2.0 需求与发布验收清单](docs/releases/v2.2.0.md)
 - [2.1 审核与验证记录](docs/audit-v2.1.md)
 - [安全说明](SECURITY.md) · [变更日志](CHANGELOG.md)
 
 ### 当前边界
 
 - 订阅选择保持显式，不自动按优先级或额度切换。
-- 工作流状态只保存在当前进程，24 小时后过期。
-- 一个 run 暂时锁定一个 Worker 订阅。
+- 异步 Job、Doorbell、活跃 Work Buffer 索引与工作流状态保存在当前 MCP 进程；Buffer 文件会留在项目内直到完成清理，但 MCP 重启后不会自动续跑未完成 Job。
+- 一个工作流 run 仍锁定一个 Worker 订阅；1 对 N 异步 Session 可为每个 assignment 分别锁定订阅和模型。
+- Worker 不会直接执行 Skill、MCP 或插件，所有能力都经主 Agent 中介。
 - Harness 适配器面向 Windows DeepSeek Harness Desktop。
 - Chat Completions 使用非流式 `/chat/completions` 与 `max_tokens`。
 - 上库转测、DTS、流式输出和持久队列仍在路线图中。
@@ -247,6 +303,7 @@ Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端�
 - 每次更新 README 必须同时修改 `README.md`（默认中文）与 `README.en.md`（英文）；只更新一侧视为未完成。
 - 涉及页面、布局、图表、图标或视觉设计的更新，必须参考 **Figma、Canvas（canvas-design）、Canva 与 Apple Human Interface Guidelines（Apple Design）**；工具不可用时须如实记录阻碍，不能声称已经使用。
 - README 双语检查会验证语言切换、命令块一致性、设计规则引用与本地素材链接。
+- 每次提交前运行 `node scripts/check-privacy.mjs`，检查全部 Markdown 中是否混入个人绝对路径、邮箱、手机号、服务令牌或凭据；本地工作纪要与 `.agent-delegate/` 不上传 Git。
 
 ## 许可证
 

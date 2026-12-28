@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { prepare, deliver } from '../lib/materials.mjs';
 import { desktop, parseRun } from '../lib/harness.mjs';
 import { configure, verify } from '../setup.mjs';
+import { toolNames } from '../lib/tool-definitions.mjs';
 
 function scratch(t) {
   const temp = resolve(tmpdir());
@@ -105,6 +106,9 @@ test('exit, final reason, session id and absence of tool calls are mandatory', (
   const result = parseRun(stream(start, { type: 'thinking', text: 'private' }, { type: 'status', phase: 'step_end', usage: { totalTokens: 13 } }, end), 0);
   assert.deepEqual(result, { text: 'answer', usage: { totalTokens: 13 } });
   assert.throws(() => parseRun(stream(start, end), 1));
+  assert.throws(() => parseRun(stream(start, { ...end, truncated: true }), 0), /OUTPUT_TRUNCATED/);
+  assert.throws(() => parseRun(stream(start), 0), /MISSING_FINAL/);
+  assert.throws(() => parseRun(stream(start, { ...end, text: '' }), 0), /EMPTY_FINAL/);
   for (const bad of [{ sessionId: 'wrong' }, { text: '' }, { reason: null }, { truncated: true }, { reason: { kind: 'error' } }])
     assert.throws(() => parseRun(stream(start, { ...end, ...bad }), 0));
   assert.throws(() => parseRun(stream(start, { type: 'tool_call' }, end), 0));
@@ -232,7 +236,7 @@ test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { t
   }
   assert.equal((await send('initialize', { protocolVersion: '2025-06-18' })).protocolVersion, '2025-06-18');
   child.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
-  assert.deepEqual((await send('tools/list', {})).tools.map(t => t.name).sort(), ['agent_delegate', 'agent_revise', 'agent_status', 'agent_workflow_cancel', 'agent_workflow_start', 'agent_workflow_status', 'agent_workflow_step']);
+  assert.deepEqual((await send('tools/list', {})).tools.map(t => t.name).sort(), [...toolNames].sort());
   const blocked = await send('tools/call', { name: 'agent_delegate', arguments: { ...base, files: ['.env'] } });
   assert(blocked.isError);
   assert.equal(requests.length, 1);
