@@ -55,6 +55,8 @@ Restart Codex and try this in a new chat. The offline check makes no model calls
 
 The installer registers only Codex automatically. For Claude Code or Gemini CLI, follow the [client guide](docs/clients.md).
 
+**Clients that support MCPB** can import the [v2.3.0 bundle](https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/download/v2.3.0/agent-delegate-mcp-2.3.0.mcpb). Check the version and SHA-256 in the [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.JACKSKYHADES0910%2Fagent-delegate-mcp/versions/latest) or browse the [Glama listing](https://glama.ai/mcp/servers/JACKSKYHADES0910/Agent-Delegate-MCP). The bundle uses Node.js 22+ and reads your local worker settings. On first use, follow the [configuration guide](docs/configuration.md) to set up a profile and authorize projects. Keep keys out of the bundle.
+
 <details>
 <summary>Narrow-screen command and installation steps</summary>
 

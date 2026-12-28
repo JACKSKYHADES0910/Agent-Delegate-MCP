@@ -55,6 +55,8 @@ irm https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/latest/downl
 
 安装器只自动注册 Codex。Claude Code 和 Gemini CLI 请按[客户端说明](docs/clients.md)注册。
 
+**支持 MCPB 的客户端**可以直接导入 [v2.3.0 安装包](https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/releases/download/v2.3.0/agent-delegate-mcp-2.3.0.mcpb)。在 [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.JACKSKYHADES0910%2Fagent-delegate-mcp/versions/latest) 核对版本和 SHA-256，也可以查看 [Glama 项目页](https://glama.ai/mcp/servers/JACKSKYHADES0910/Agent-Delegate-MCP)。安装包使用 Node.js 22+，读取本机已有的 Worker 配置。首次使用请先按[配置指南](docs/configuration.md)设置订阅和项目授权。不要把密钥写进安装包。
+
 <details>
 <summary>窄屏终端的短行命令与安装步骤</summary>
 
