@@ -253,6 +253,22 @@ test('a matching stale cleanup marker cannot delete another process active buffe
   assert.equal(owner.summary(sessionId).status, 'active');
 });
 
+test('finalization and cleanup retries preserve unrelated files in a session directory', t => {
+  const project = scratch(t, false);
+  const store = createBufferStore();
+  const { sessionId } = open(store, project);
+  const path = join(project, '.agent-delegate', 'buffer', sessionId, 'my-notes.md');
+  writeFileSync(path, 'keep');
+  const report = store.finalize(sessionId, { summary: 'done' });
+  assert.equal(report.cleanupPending, true);
+  assert.equal(existsSync(report.reportFile), true);
+  open(createBufferStore(), project);
+  assert.equal(readFileSync(path, 'utf8'), 'keep');
+  rmSync(path);
+  open(createBufferStore(), project);
+  assert.equal(existsSync(join(project, '.agent-delegate', 'buffer', sessionId)), false);
+});
+
 test('failed plan publication cannot advance the revision or open the coding gate', t => {
   const project = scratch(t, false);
   const store = createBufferStore();

@@ -78,6 +78,21 @@ test('an expired lease makes the event deliverable again', async () => {
   assert.equal(second.events[0].leaseExpiresAt, 1201);
 });
 
+test('an expired claimant cannot consume a re-leased event', async () => {
+  let time = 1000;
+  const bell = createDoorbell({ now: () => time });
+  const { eventId } = bell.add(base);
+  const claim = async () => (await bell.wait({ timeoutMs: 0, leaseMs: 100 })).events[0];
+  const first = await claim();
+  time += 101;
+  const second = await claim();
+  assert.throws(() => bell.resolve(eventId, { action: 'ack', leaseId: first.leaseId }), /租约/);
+  assert.throws(() => bell.resolve(eventId, { action: 'ack' }), /租约/);
+  assert.ok(second.leaseId && first.leaseId !== second.leaseId);
+  assert.equal(bell.resolve(eventId, { action: 'ack', leaseId: second.leaseId }).duplicate, false);
+  assert.equal(bell.resolve(eventId, { action: 'ack', leaseId: second.leaseId }).duplicate, true);
+});
+
 test('expired events are closed and cannot be resolved late', async () => {
   const clock = { value: 1000 };
   const doorbell = createDoorbell({ now: () => clock.value });

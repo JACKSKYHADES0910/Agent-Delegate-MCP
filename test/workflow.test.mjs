@@ -178,6 +178,26 @@ test('worker failure consumes attempts, preserves active until the third failure
   await assert.rejects(h.workflow.step(runId, {}), /已结束或被阻塞/);
 });
 
+test('an incomplete patch reports the bounded failure and never advances coding', async () => {
+  const h = setup({ onRun: job => {
+    if (job.mode === 'patch') throw Object.assign(Error('do not echo partial-patch'), { code: 'OUTPUT_LIMIT' });
+    return { text: 'ok', usage: {}, elapsedMs: 1 };
+  } });
+  const { runId } = h.workflow.start({ task: 'sample' });
+  await passBrief(h, runId);
+  await passReverse(h, runId);
+  await passAlignment(h, runId);
+  await passDesign(h, runId);
+  await assert.rejects(h.workflow.step(runId, {}));
+  const result = h.workflow.status(runId);
+  assert.equal(result.stage.id, 'coding');
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.stage.remainingAttempts, 0);
+  assert.match(result.lastError, /OUTPUT_LIMIT.*接管/);
+  assert.doesNotMatch(JSON.stringify(result), /partial-patch/);
+  assert.equal(h.calls, 3);
+});
+
 test('oversized model output consumes an attempt and never becomes an artifact', async () => {
   const h = setup({ onRun: () => ({ text: 'x'.repeat(maxArtifactBytes + 1), usage: {}, elapsedMs: 1 }) });
   const { runId } = h.workflow.start({ task: '任务' });

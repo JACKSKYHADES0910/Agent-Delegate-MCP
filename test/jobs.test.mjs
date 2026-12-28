@@ -273,6 +273,53 @@ test('Worker questions and result feedback preserve one task snapshot and attemp
   assert.equal(manager.status({ sessionId: started.sessionId }).jobs[0].attempt, 2);
 });
 
+test('a lost wait gets one metadata reminder on expiry, without a second Worker call', async t => {
+  const { project, manager, router, notices } = harness(t);
+  const { sessionId } = manager.start({ project, goal: 'one', assignments: [{ task: 'sample' }] });
+  const [event] = (await manager.wait({ sessionId, timeoutMs: 1000, leaseMs: 1000 })).events;
+  await new Promise(resolveDelay => setTimeout(resolveDelay, 1100));
+  assert.deepEqual(notices.map(notice => notice.eventId), [event.eventId, event.eventId]);
+  assert.doesNotMatch(JSON.stringify(notices), /payload|leaseId|done/);
+  const [second] = (await manager.wait({ sessionId, timeoutMs: 0 })).events;
+  manager.reply({ eventId: second.eventId, leaseId: second.leaseId, action: 'ack' });
+  assert.equal(router.runs.length, 1);
+});
+
+test('a failed decision checkpoint leaves the original event claimable without scheduling work', async t => {
+  const { project, manager, bufferStore, router } = harness(t);
+  const { sessionId } = manager.start({ project, goal: 'one', assignments: [{ task: 'sample' }] });
+  const [event] = (await manager.wait({ sessionId, timeoutMs: 1000 })).events;
+  const original = bufferStore.checkpoint;
+  bufferStore.checkpoint = () => { throw Error('storage unavailable'); };
+  assert.throws(() => manager.reply({
+    eventId: event.eventId, leaseId: event.leaseId, action: 'feedback', content: 'try another'
+  }), /storage unavailable/);
+  bufferStore.checkpoint = original;
+  const saved = manager.status({ sessionId });
+  assert.equal(saved.pendingEvents[0]?.eventId, event.eventId);
+  assert.equal(saved.jobs[0].attempt, 1);
+  manager.reply({ eventId: event.eventId, leaseId: event.leaseId, action: 'ack' });
+  assert.equal(router.runs.length, 1);
+});
+
+test('output exhaustion preserves usage and prevents resending the same oversized patch', async t => {
+  const project = scratch(t);
+  const router = fakeRouter(project, () => {
+    throw Object.assign(Error('OUTPUT_LIMIT'), { code: 'OUTPUT_LIMIT', usage: { outputTokens: 32768 }, elapsedMs: 456 });
+  });
+  const { manager } = harness(t, { router });
+  const { sessionId } = manager.start({ goal: 'large patch', project, assignments: [{ task: 'sample', mode: 'patch' }] });
+  const [failure] = (await manager.wait({ sessionId, timeoutMs: 1000 })).events;
+  assert.equal(failure.payload.canRetry, false);
+  assert.equal(failure.payload.failure.code, 'OUTPUT_LIMIT');
+  const [job] = manager.status({ sessionId }).jobs;
+  assert.equal(job.usage.outputTokens, 32768);
+  assert.equal(job.elapsedMs, 456);
+  assert.throws(() => manager.reply({ eventId: failure.eventId, action: 'retry' }), /接管/);
+  manager.reply({ eventId: failure.eventId, action: 'takeover' });
+  assert.equal(router.runs.length, 1);
+});
+
 test('failures produce retryable Doorbells and cancellation aborts an in-flight Worker', async t => {
   const project = scratch(t);
   let call = 0;

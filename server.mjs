@@ -131,7 +131,9 @@ async function dispatch(message) {
   if (phase !== 'ready') return error(-32002, 'Not initialized');
   if (method === 'logging/setLevel') {
     if (!logLevels.includes(params?.level)) return error(-32602, 'Invalid log level');
+    const muted = logLevels.indexOf(logLevel) > logLevels.indexOf('info');
     logLevel = params.level;
+    if (muted && logLevels.indexOf(logLevel) <= logLevels.indexOf('info')) jobs.replayNotices();
     return result({});
   }
   if (method === 'tools/list') return result({ tools });
@@ -188,6 +190,7 @@ if (command === '--check' || command === '--live' || command === '--job') {
   });
   const stop = () => {
     clearInterval(cleanup);
+    workflow.shutdown();
     jobs.shutdown();
     for (const controller of active.values()) controller.abort();
   };
