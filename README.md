@@ -125,7 +125,7 @@ irm $u | iex
 
 后台任务不会阻塞主 Agent。Worker 需要提问、申请能力、返回结果或失败时，会在 Doorbell 队列生成事件。`agent_job_wait` 使用长轮询领取事件租约，并结合主 Agent 声明的 `focus.interruptible`、`switchCost` 与 `costByKind` 返回通用评分、原因码及 `handleNow`、`handleAfterCheckpoint`、`queue` 建议。服务只给建议，是否暂停当前工作由主 Agent 决定。事件可通过 `eventId` 幂等解决，重复或冲突的回复不会再次唤醒 Worker。
 
-**重启后接管（未发布版本）**
+**重启后接管（从 v2.3.0 开始）**
 
 1. 对原可信项目调用 `agent_work_buffer`，传 `action: "discover"` 和绝对路径 `project`。默认订阅不在原任务中时，指定原 `profile`。
 2. 选择返回的 `sessionId`，用相同项目与订阅调用 `action: "recover"`。再用 `list` 查看计划和证据索引，用 `read` 核对条目。工作流的阶段、尝试次数和证据引用在 `workflow` 中。
@@ -297,7 +297,8 @@ Codex、Claude Code、Gemini CLI 与通用 stdio 客户端接入见 [客户端�
 - [路线图与兼容策略](docs/roadmap.md)
 - [设计规范](docs/design-guidelines.md)
 - [v2.2.0 需求与发布验收清单](docs/releases/v2.2.0.md)
-- [重启接管、Doorbell 与长任务验收（未发布）](docs/audit-recovery.md)
+- [v2.3.0 需求与发布验收清单](docs/releases/v2.3.0.md)
+- [重启接管、Doorbell 与长任务验收](docs/audit-recovery.md)
 - [2.1 审核与验证记录](docs/audit-v2.1.md)
 - [安全说明](SECURITY.md) · [变更日志](CHANGELOG.md)
 

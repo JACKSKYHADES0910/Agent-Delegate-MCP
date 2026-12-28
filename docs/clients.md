@@ -178,7 +178,7 @@ MCP 协议支持 `2025-11-25`、`2025-06-18`、`2025-03-26`、`2024-11-05`。工
 
 重新允许 `info`、接管旧会话或租约到期仍无人领取时会再次提醒。用 `eventId` 去重，并把本次领取的 `leaseId` 交给 `agent_job_reply`。租约过期后必须重领。外部工具操作仍由主 Agent 核对执行记录，不能因收到重复提醒再次执行。
 
-未发布的本地版本支持在新连接上显式接管。先调用 `agent_work_buffer` 的 `discover` 和 `recover`，再查状态和处理事件。参数与限制见[配置说明](configuration.md#重启后接管)。
+从 v2.3.0 起，主 Agent 可以在新连接上显式接管。先调用 `agent_work_buffer` 的 `discover` 和 `recover`，再查状态和处理事件。参数与限制见[配置说明](configuration.md#重启后接管)。
 
 ## 异步使用示例
 

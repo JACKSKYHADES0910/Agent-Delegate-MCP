@@ -1,6 +1,6 @@
 {
   "name": "agent-delegate-mcp",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Local stdio MCP hub for async 1-to-N Worker jobs, doorbell events, main-agent mediated capabilities, and bounded project Work Buffers.",
   "license": "MIT",
   "repository": {

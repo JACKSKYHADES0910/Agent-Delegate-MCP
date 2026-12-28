@@ -125,7 +125,7 @@ By default the server sends metadata-only `info` notices for new events, recover
 
 Background work does not block the main agent. Questions, capability requests, results and failures become doorbell events. `agent_job_wait` long-polls with leased events and scores them using the main agent's `focus.interruptible`, `switchCost` and `costByKind`. It returns a generic score, reason codes and a `handleNow`, `handleAfterCheckpoint` or `queue` recommendation. The service only advises; the main agent decides whether to pause its current task. `eventId` resolution is idempotent, so duplicate or conflicting replies cannot wake a Worker twice.
 
-**Take over after a restart (unreleased)**
+**Take over after a restart (v2.3.0 and later)**
 
 1. Call `agent_work_buffer` with `action: "discover"` and the original trusted absolute `project`. Specify an original `profile` if the default did not participate.
 2. Select a returned `sessionId` and call `action: "recover"` with the same project and profile. Use `list` for the plan and evidence index, then `read` to inspect entries. The `workflow` field includes the stage, attempt counts and evidence references.
@@ -297,7 +297,8 @@ Client registration for Codex, Claude Code, Gemini CLI, and generic stdio client
 - [Roadmap and compatibility](docs/roadmap.md)
 - [Design guidelines](docs/design-guidelines.md)
 - [v2.2.0 requirements and release checklist](docs/releases/v2.2.0.md)
-- [Restart, doorbell and long-task verification (unreleased, in Chinese)](docs/audit-recovery.md)
+- [v2.3.0 requirements and release checklist](docs/releases/v2.3.0.md)
+- [Restart, doorbell and long-task verification (in Chinese)](docs/audit-recovery.md)
 - [2.1 audit and verification](docs/audit-v2.1.md)
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 

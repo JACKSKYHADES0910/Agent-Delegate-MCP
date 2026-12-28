@@ -1,12 +1,12 @@
-# Agent Delegate MCP 低层设计（基于 2.2.0 的未发布改动）
+# Agent Delegate MCP 低层设计（v2.3.0）
 
-本文面向维护者与高级用户，说明 v2.2.0 的工具接口、业务流、数据结构、异步 Doorbell、主 Agent 中介能力、Work Buffer、九阶段工作流和安全边界。实现必须以本文定义的权限、输入快照、路由锁定与终态清理规则为准。
+本文面向维护者与高级用户，说明 v2.3.0 的工具接口、业务流、数据结构、异步 Doorbell、主 Agent 中介能力、Work Buffer、九阶段工作流和安全边界。实现必须以本文定义的权限、输入快照、路由锁定与终态清理规则为准。
 
 ## 1. 范围与不变量
 
 主 Agent（Codex、Claude Code、Gemini 或其他 MCP Client）独占项目写文件、执行命令、调用自己的 Skill/MCP/插件和最终验收权。MCP 服务负责协议、配置路由、材料权限与快照、异步调度、Doorbell、能力中介、Buffer 和结果交付。Worker 无任何直接工具。
 
-v2.2.0 提供三条并行协作路径：
+v2.3.0 提供三条并行协作路径：
 
 1. **同步一对一委派**：`agent_delegate`、`agent_revise`，保持 v1/v2 兼容语义。
 2. **九个阶段开发工作流**：`agent_workflow_*`，增加可选 Work Buffer 镜像、Coding 前计划门禁和终态记录。
@@ -24,7 +24,7 @@ v2.2.0 提供三条并行协作路径：
 
 ## 2. 系统上下文
 
-图 1：v2.2.0 系统上下文图
+图 1：v2.3.0 系统上下文图
 
 ```mermaid
 flowchart LR
@@ -156,6 +156,7 @@ flowchart TD
 - `createDoorbell` 默认最多保存 128 个事件。终态事件在 5 分钟后可被清理；队列满时依次删除最老的终态事件腾位，仍无空间则拒绝新事件。
 - 事件状态为 `pending → claimed → resolved`，另有 `cancelled` 与 `expired`。每个事件有单调 `sequence`、创建/更新时间、可选 `deadlineAt/expiresAt`、`payload` 与 `cancelReason`。
 - `agent_job_wait` 只领取匹配 `sessionId/jobId/kinds` 的 `pending` 事件。领取时置为 `claimed` 并设置 `leaseExpiresAt`。租约到期后自动回到 `pending`，可被下一次 wait 重新领取。
+- 一次领取可能涉及多个会话。任一会话保存失败时，服务撤回本批尚未交付的租约并尝试同步各会话。若存储仍不可用，主 Agent 应保留当前进程并核对 `checkpointError`。
 - wait 支持长轮询。无事件时不轮询忙等，而是在新事件、租约到期或 timeout 时重新检查。MCP `notifications/cancelled` 可中止当前 wait。
 - 每次领取生成新的 `leaseId`。未领取过的事件或首次领取可兼容无租约编号的旧调用。过期后必须重新领取，并回传最新编号。状态摘要只展示到期时间。重复通知不代表新事件。
 - `agent_job_reply` 校验租约后，先把决定摘要、能力审计与 Job 的下一状态原子写入同一恢复记录，再提交内存变更、扣减授权并调度。写入失败保留事件。回执仍在时，重复相同 `eventId + action + content + grant` 返回 `duplicate: true`。冲突、过期和已清理的 ID 均不能触发新调用。
