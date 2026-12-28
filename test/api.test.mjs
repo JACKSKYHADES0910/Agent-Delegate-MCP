@@ -202,9 +202,9 @@ test('chat adapter rejects redirects, tool calls, truncated replies, oversized o
   await assert.rejects(run(), /重定向/);
   assert.equal(hits, 1);
   await assert.rejects(run(), /纯文本/);
-  await assert.rejects(run(), /纯文本/);
-  await assert.rejects(run(), /4 MiB/);
-  await assert.rejects(run({ timeoutMs: 75 }), /超时/);
+  await assert.rejects(run(), { code: 'OUTPUT_LIMIT', message: /8192/ });
+  await assert.rejects(run(), { code: 'RESPONSE_TOO_LARGE', message: /4 MiB/ });
+  await assert.rejects(run({ timeoutMs: 75 }), { code: 'TIMEOUT', message: /超时/ });
   const controller = new AbortController();
   const pending = run({ signal: controller.signal });
   controller.abort();

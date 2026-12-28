@@ -118,6 +118,26 @@ test('exit, final reason, session id and absence of tool calls are mandatory', (
     err => err.message.startsWith('TRANSPORT') && !err.message.includes('do not echo'));
 });
 
+test('Harness distinguishes output budget, exit, session and unknown incomplete endings safely', () => {
+  const check = (kind, exit, sessionId, code) => {
+    const data = [
+      { type: 'session', sessionId: 's' },
+      { type: 'status', phase: 'step_end', usage: { outputTokens: 32768 } },
+      { type: 'final', sessionId, reason: { kind, message: 'private-detail' }, text: 'partial-patch' }
+    ].map(item => JSON.stringify(item)).join('\n');
+    assert.throws(() => parseRun(data, exit), error => {
+      assert.equal(error.code, code);
+      assert.equal(error.usage.outputTokens, 32768);
+      assert.doesNotMatch(error.message, /private-detail|partial-patch|private-reason/);
+      return true;
+    });
+  };
+  check('length', 0, 's', 'OUTPUT_LIMIT');
+  check('completed', 1, 's', 'HARNESS_EXIT');
+  check('completed', 0, 'other', 'SESSION_MISMATCH');
+  check('private-reason', 0, 's', 'INCOMPLETE');
+});
+
 test('long result stays local with a short preview', () => {
   const text = '材料'.repeat(6000);
   const result = deliver(prepare({ task: '汇总' }), { text });
@@ -169,6 +189,8 @@ test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { t
   const { entry, shim } = configure(home);
   assert.equal(shim, undefined);
   const requests = [];
+  const largePatch = 'diff --git a/example.txt b/example.txt\n--- /dev/null\n+++ b/example.txt\n@@ -0,0 +1,2048 @@\n' +
+    '+example text for offline verification\n'.repeat(2048);
   const server = createServer(async (req, res) => {
     if (req.method === 'GET') {
       res.writeHead(200, { 'content-type': 'application/json' });
@@ -184,6 +206,9 @@ test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { t
     let text = sum ? String(+sum[1] + +sum[2]) : (prompt.includes('唯一测试标记') ? '模拟结果 364' : '缺少输入');
     if (prompt.includes('反馈甲')) text = '修订 A';
     if (prompt.includes('反馈乙')) text = '修订 B';
+    const limited = prompt.includes('simulate-output-limit');
+    if (limited) text = 'partial-patch';
+    if (prompt.includes('simulate-large-complete')) text = largePatch;
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     const message = { id: 'mock', type: 'message', role: 'assistant', content: [], model: 'deepseek-v4-pro',
       stop_reason: null, stop_sequence: null, usage: { input_tokens: 84, output_tokens: 0 } };
@@ -192,7 +217,8 @@ test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { t
       { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
       { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } },
       { type: 'content_block_stop', index: 0 },
-      { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { input_tokens: 84, output_tokens: 5 } },
+      { type: 'message_delta', delta: { stop_reason: limited ? 'max_tokens' : 'end_turn', stop_sequence: null },
+        usage: { input_tokens: 84, output_tokens: limited ? 32768 : 5 } },
       { type: 'message_stop' }
     ]) res.write('event: ' + ev.type + '\ndata: ' + JSON.stringify(ev) + '\n\n');
     res.end();
@@ -280,6 +306,24 @@ test('MCP -> desktop dsh -> local SSE fixture -> verified result and usage', { t
     assert(!JSON.stringify(body).includes('agent-delegate-dsh-'));
     assert(!JSON.stringify(body).includes('dsh-test-'));
   }
+  const limited = await send('tools/call', {
+    name: 'agent_delegate', arguments: { mode: 'patch', task: 'simulate-output-limit' }
+  });
+  assert.equal(requests.length, 6);
+  assert.equal(requests.at(-1).max_tokens, 32768);
+  assert.equal(limited.isError, true, limited.content[0].text);
+  assert.match(limited.content[0].text, /OUTPUT_LIMIT|OUTPUT_TRUNCATED/);
+  assert.doesNotMatch(limited.content[0].text, /partial-patch/);
+  const complete = await send('tools/call', {
+    name: 'agent_delegate', arguments: { mode: 'patch', task: 'simulate-large-complete' }
+  });
+  assert.equal(requests.length, 7);
+  assert.equal(complete.isError, false, complete.content[0].text);
+  const draft = JSON.parse(complete.content[0].text);
+  assert.equal(dirname(resolve(draft.file)), resolve(tmpdir()));
+  t.after(() => rmSync(draft.file, { force: true }));
+  assert.equal(draft.truncatedPreview, true);
+  assert.ok(readFileSync(draft.file).equals(Buffer.from(largePatch)));
   child.stdin.end();
   await once(child, 'close');
 });
