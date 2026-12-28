@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -269,10 +269,10 @@ test('reports redact the supplied project spelling and the canonical path', t =>
   const store = createBufferStore();
   const { sessionId } = open(store, project);
   const report = store.finalize(sessionId, {
-    summary: 'alias ' + project + ' normalized ' + root.replaceAll('\\', '/')
+    summary: 'alias ' + project + ' normalized ' + root.replaceAll('\\', '/') + ' canonical ' + realpathSync.native(root)
   });
   const text = readFileSync(report.reportFile, 'utf8');
   assert.match(text, /alias <project> normalized <project>/);
-  assert.equal(report.summary, 'alias <project> normalized <project>');
+  assert.equal(report.summary, 'alias <project> normalized <project> canonical <project>');
   assert.doesNotMatch(text, /agent-delegate-buffer-/);
 });
