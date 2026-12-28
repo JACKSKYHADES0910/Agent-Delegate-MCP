@@ -1,0 +1,45 @@
+{
+  "manifest_version": "0.3",
+  "name": "agent-delegate-mcp",
+  "display_name": "Agent Delegate MCP",
+  "version": "2.3.0",
+  "description": "Delegate reviews, test design and patch drafts to parallel DeepSeek or OpenAI-compatible workers.",
+  "long_description": "Run local stdio jobs with Codex, Claude Code or Gemini CLI. The main agent reviews results and controls file edits and tool access. Configure a worker before delegating. Use DeepSeek Harness Desktop on Windows or a Chat Completions profile with a key supplied by the host. Only delegate material you can share with that provider.",
+  "author": {
+    "name": "JACKSKYHADES0910",
+    "url": "https://github.com/JACKSKYHADES0910"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP"
+  },
+  "homepage": "https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP#readme",
+  "documentation": "https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/blob/main/docs/clients.md",
+  "support": "https://github.com/JACKSKYHADES0910/Agent-Delegate-MCP/issues",
+  "server": {
+    "type": "node",
+    "entry_point": "server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server.mjs"
+      ]
+    }
+  },
+  "tools_generated": true,
+  "keywords": [
+    "code review",
+    "test design",
+    "deepseek",
+    "codex",
+    "claude-code",
+    "gemini-cli",
+    "multi-agent"
+  ],
+  "license": "MIT",
+  "compatibility": {
+    "runtimes": {
+      "node": ">=22"
+    }
+  }
+}
